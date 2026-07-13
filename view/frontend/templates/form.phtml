@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+/** @var \MageSuite\SmartCart\ViewModel\FormConfig $viewModel */
+$viewModel = $block->getData('view_model');
+?>
+<div class="smart-order">
+    <p class="smart-order__intro">
+        <?= $escaper->escapeHtml(__(
+            'Upload a photo or PDF of an old invoice, order confirmation or shopping list. '
+            . 'We will read the items and fill your basket automatically. '
+            . 'You can review and adjust the basket before checkout.'
+        )) ?>
+    </p>
+    <form class="smart-order__form form"
+          action="<?= $escaper->escapeUrl($viewModel->getActionUrl()) ?>"
+          method="post"
+          enctype="multipart/form-data"
+          data-smart-order-form>
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($viewModel->getFormKey()) ?>"/>
+        <div class="field file required">
+            <label class="label" for="smart-order-file">
+                <span><?= $escaper->escapeHtml(__('Invoice, order or shopping list')) ?></span>
+            </label>
+            <div class="control">
+                <input type="file"
+                       id="smart-order-file"
+                       name="<?= $escaper->escapeHtmlAttr($viewModel->getFileFieldName()) ?>"
+                       accept="<?= $escaper->escapeHtmlAttr($viewModel->getAcceptAttribute()) ?>"
+                       required/>
+                <div class="note">
+                    <?= $escaper->escapeHtml(__(
+                        'Allowed types: %1. Maximum size: %2 MB.',
+                        $viewModel->getAllowedExtensionsLabel(),
+                        $viewModel->getMaxFileSizeMb()
+                    )) ?>
+                </div>
+            </div>
+        </div>
+        <div class="actions-toolbar">
+            <div class="primary">
+                <button type="submit" class="action primary" data-smart-order-submit>
+                    <span><?= $escaper->escapeHtml(__('Upload & fill basket')) ?></span>
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+<script type="text/x-magento-init">
+    {
+        "[data-smart-order-form]": {
+            "MageSuite_SmartCart/js/upload-form": {
+                "processingLabel": "<?= $escaper->escapeJs(__('Processing your file…')) ?>"
+            }
+        }
+    }
+</script>

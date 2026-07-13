@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widgets xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Widget:etc/widget.xsd">
+    <widget id="magesuite_smartcart_upload"
+            class="MageSuite\SmartCart\Block\Widget\SmartCart"
+            is_email_compatible="false">
+        <label translate="true">Smart Cart Upload</label>
+        <description translate="true">Button that opens a popup to upload an invoice or order PDF and add the found products to the cart.</description>
+        <parameters>
+            <parameter name="button_label" xsi:type="text" visible="true" sort_order="10">
+                <label translate="true">Button Label</label>
+            </parameter>
+            <parameter name="modal_title" xsi:type="text" visible="true" sort_order="20">
+                <label translate="true">Popup Title</label>
+            </parameter>
+        </parameters>
+    </widget>
+</widgets>

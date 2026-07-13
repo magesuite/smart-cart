@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MageSuite\SmartCart\Model\Ai;
+
+class PdfRasterizer
+{
+    public const MAX_PAGES = 15;
+
+    /**
+     * Rasterizes a PDF into base64-encoded PNG images, one per page.
+     * Requires the Imagick extension with a working Ghostscript delegate.
+     *
+     * @param string $pdfContents Raw PDF bytes.
+     * @param int $resolution Rasterization DPI.
+     * @return string[] Base64-encoded PNG images.
+     * @throws \Magento\Framework\Exception\LocalizedException
+     */
+    public function rasterize(string $pdfContents, int $resolution): array
+    {
+        if (!class_exists(\Imagick::class)) {
+            throw new \Magento\Framework\Exception\LocalizedException(
+                __('PDF support requires the PHP Imagick extension with Ghostscript.')
+            );
+        }
+
+        try {
+            $document = new \Imagick();
+            $document->setResolution($resolution, $resolution);
+            $document->readImageBlob($pdfContents);
+        } catch (\ImagickException $exception) {
+            throw new \Magento\Framework\Exception\LocalizedException(
+                __('The PDF could not be read. Please ensure Ghostscript is installed, or upload an image instead.'),
+                $exception
+            );
+        }
+
+        $images = [];
+        $pageNumber = 0;
+
+        foreach ($document as $page) {
+            if ($pageNumber >= self::MAX_PAGES) {
+                break;
+            }
+
+            $page->setImageBackgroundColor('white');
+            $page->setImageAlphaChannel(\Imagick::ALPHACHANNEL_REMOVE);
+            $page->setImageFormat('png');
+            $images[] = base64_encode($page->getImageBlob());
+            $pageNumber++;
+        }
+
+        $document->clear();
+
+        if (empty($images)) {
+            throw new \Magento\Framework\Exception\LocalizedException(__('The PDF appears to be empty.'));
+        }
+
+        return $images;
+    }
+}
