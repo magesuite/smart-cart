@@ -1,6 +1,6 @@
 {
-    "name": "creativestyle/magesuite-smart-order",
-    "description": "AI-assisted smart order: upload an invoice/order PDF or image to auto-fill the cart.",
+    "name": "creativestyle/magesuite-smart-cart",
+    "description": "AI-assisted smart cart: upload an invoice/order PDF or image to auto-fill the cart.",
     "type": "magento2-module",
     "homepage": "https://creativestyle.de",
     "license": "OSL-3.0",
@@ -9,7 +9,7 @@
             "registration.php"
         ],
         "psr-4": {
-            "MageSuite\\SmartOrder\\": ""
+            "MageSuite\\SmartCart\\": ""
         }
     }
 }
