@@ -1,0 +1,9 @@
+include:
+- file:
+  - jobs/universal.yaml
+  - jobs/magesuite.yaml
+  project: gitlab-automation/gitlab-ci-automation
+  ref: master
+variables:
+  MAGESUITE_CUSTOMIZATION_PHP_MODULE: '1'
+  MAGESUITE_PHP_MODULE: '1'
