@@ -53,6 +53,36 @@ class DebugLoggerTest extends \PHPUnit\Framework\TestCase
     }
 
     #[\Magento\TestFramework\Fixture\Config('smartcart/ai/debug', '1', 'store', 'default')]
+    public function testRedactsSmallImagePayloadRegardlessOfLength(): void
+    {
+        $debugLogger = $this->objectManager->create(\MageSuite\SmartCart\Model\Ai\DebugLogger::class);
+        $smallBase64Image = 'shortimagedata';
+
+        $debugLogger->logRequest('ollama', ['model' => 'llava', 'messages' => [['images' => [$smallBase64Image]]]]);
+
+        $contents = (string) file_get_contents($this->logFile);
+
+        $this->assertStringContainsString('[omitted', $contents);
+        $this->assertStringNotContainsString($smallBase64Image, $contents);
+    }
+
+    #[\Magento\TestFramework\Fixture\Config('smartcart/ai/debug', '1', 'store', 'default')]
+    public function testRedactsSmallAnthropicDataFieldRegardlessOfLength(): void
+    {
+        $debugLogger = $this->objectManager->create(\MageSuite\SmartCart\Model\Ai\DebugLogger::class);
+        $smallBase64Document = 'shortdocdata';
+
+        $debugLogger->logRequest('anthropic', [
+            'messages' => [['content' => [['type' => 'image', 'source' => ['data' => $smallBase64Document]]]]],
+        ]);
+
+        $contents = (string) file_get_contents($this->logFile);
+
+        $this->assertStringContainsString('[omitted', $contents);
+        $this->assertStringNotContainsString($smallBase64Document, $contents);
+    }
+
+    #[\Magento\TestFramework\Fixture\Config('smartcart/ai/debug', '1', 'store', 'default')]
     public function testLogsResponseIncludingNonSuccessStatus(): void
     {
         $debugLogger = $this->objectManager->create(\MageSuite\SmartCart\Model\Ai\DebugLogger::class);

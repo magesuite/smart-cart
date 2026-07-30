@@ -7,7 +7,8 @@ namespace MageSuite\SmartCart\Model\File;
 class UploadValidator
 {
     public function __construct(
-        protected \MageSuite\SmartCart\Helper\Configuration $configuration
+        protected \MageSuite\SmartCart\Helper\Configuration $configuration,
+        protected \Magento\Framework\Filesystem\Io\File $file
     ) {
     }
 
@@ -17,11 +18,24 @@ class UploadValidator
      */
     public function validate(array $fileInfo): void
     {
+        $this->assertUploaded($fileInfo);
+        $this->assertWithinServerLimits($fileInfo);
+        $this->assertAllowedExtension($fileInfo);
+        $this->assertWithinConfiguredMaxSize($fileInfo);
+    }
+
+    protected function assertUploaded(array $fileInfo): void
+    {
         $error = (int) ($fileInfo['error'] ?? UPLOAD_ERR_NO_FILE);
 
         if ($error === UPLOAD_ERR_NO_FILE || (empty($fileInfo['tmp_name']) && $error === UPLOAD_ERR_OK)) {
             throw new \Magento\Framework\Exception\LocalizedException(__('Please choose a file to upload.'));
         }
+    }
+
+    protected function assertWithinServerLimits(array $fileInfo): void
+    {
+        $error = (int) ($fileInfo['error'] ?? UPLOAD_ERR_NO_FILE);
 
         if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
             throw new \Magento\Framework\Exception\LocalizedException(
@@ -32,8 +46,12 @@ class UploadValidator
         if ($error !== UPLOAD_ERR_OK) {
             throw new \Magento\Framework\Exception\LocalizedException(__('The file could not be uploaded. Please try again.'));
         }
+    }
 
-        $extension = strtolower((string) pathinfo((string) ($fileInfo['name'] ?? ''), PATHINFO_EXTENSION));
+    protected function assertAllowedExtension(array $fileInfo): void
+    {
+        $pathInfo = $this->file->getPathInfo((string) ($fileInfo['name'] ?? ''));
+        $extension = strtolower((string) ($pathInfo['extension'] ?? ''));
         $allowedExtensions = $this->configuration->getAllowedExtensions();
 
         if (!in_array($extension, $allowedExtensions, true)) {
@@ -41,7 +59,10 @@ class UploadValidator
                 __('Unsupported file type. Allowed types: %1.', implode(', ', $allowedExtensions))
             );
         }
+    }
 
+    protected function assertWithinConfiguredMaxSize(array $fileInfo): void
+    {
         $maxSize = $this->configuration->getMaxFileSizeBytes();
 
         if ($maxSize > 0 && (int) ($fileInfo['size'] ?? 0) > $maxSize) {

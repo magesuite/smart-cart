@@ -10,7 +10,8 @@ class UploadedFileReader
         protected \MageSuite\SmartCart\Model\File\UploadValidator $uploadValidator,
         protected \MageSuite\SmartCart\Model\File\MimeTypeResolver $mimeTypeResolver,
         protected \MageSuite\SmartCart\Model\Data\UploadedFileFactory $uploadedFileFactory,
-        protected \Magento\Framework\Filesystem\Driver\File $fileDriver
+        protected \Magento\Framework\Filesystem\Driver\File $fileDriver,
+        protected \Magento\Framework\Filesystem\Io\File $file
     ) {
     }
 
@@ -22,7 +23,8 @@ class UploadedFileReader
     {
         $this->uploadValidator->validate($fileInfo);
 
-        $extension = strtolower((string) pathinfo((string) $fileInfo['name'], PATHINFO_EXTENSION));
+        $pathInfo = $this->file->getPathInfo((string) $fileInfo['name']);
+        $extension = strtolower((string) ($pathInfo['extension'] ?? ''));
         $mimeType = $this->mimeTypeResolver->resolve($extension);
 
         if ($mimeType === null) {

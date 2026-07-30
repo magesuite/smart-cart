@@ -28,7 +28,7 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         if ($product !== null) {
             $configurableSelection = $this->configurableResolver->resolve($product, $this->getCurrentStoreId());
 
-            if ($configurableSelection !== null) {
+            if ($configurableSelection !== null && $this->isPurchasable($configurableSelection->getParentProduct())) {
                 $data['configurable_selection'] = $configurableSelection;
             }
         }

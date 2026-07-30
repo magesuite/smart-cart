@@ -13,11 +13,9 @@ class AddToCart implements
         protected \Magento\Framework\Controller\ResultFactory $resultFactory,
         protected \Magento\Framework\UrlInterface $urlBuilder,
         protected \Magento\Framework\Data\Form\FormKey\Validator $formKeyValidator,
-        protected \Magento\Framework\Serialize\Serializer\Json $json,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
-        protected \MageSuite\SmartCart\Api\ProductMatcherInterface $productMatcher,
+        protected \MageSuite\SmartCart\Model\Ajax\RequestedItemsResolver $requestedItemsResolver,
         protected \MageSuite\SmartCart\Model\Cart\CartFiller $cartFiller,
-        protected \MageSuite\SmartCart\Model\Data\LineItemFactory $lineItemFactory,
         protected \Psr\Log\LoggerInterface $logger
     ) {
     }
@@ -32,7 +30,7 @@ class AddToCart implements
         }
 
         try {
-            $matchResults = $this->buildMatchResults($this->getRequestedItems());
+            $matchResults = $this->requestedItemsResolver->resolve($this->request);
 
             if (empty($matchResults)) {
                 return $result->setData([
@@ -65,50 +63,6 @@ class AddToCart implements
                 'message' => (string) __('Sorry, we could not add the products. Please try again.'),
             ]);
         }
-    }
-
-    /**
-     * @return array<int, array{sku?: string, qty?: mixed}>
-     */
-    protected function getRequestedItems(): array
-    {
-        $raw = (string) $this->request->getParam('items', '');
-
-        if ($raw === '') {
-            return [];
-        }
-
-        try {
-            $items = $this->json->unserialize($raw);
-        } catch (\InvalidArgumentException $exception) {
-            return [];
-        }
-
-        return is_array($items) ? $items : [];
-    }
-
-    /**
-     * @param array<int, array{sku?: string, qty?: mixed}> $requestedItems
-     * @return \MageSuite\SmartCart\Model\Data\MatchResult[]
-     */
-    protected function buildMatchResults(array $requestedItems): array
-    {
-        $matchResults = [];
-
-        foreach ($requestedItems as $requestedItem) {
-            $sku = isset($requestedItem['sku']) ? trim((string) $requestedItem['sku']) : '';
-
-            if ($sku === '') {
-                continue;
-            }
-
-            $lineItem = $this->lineItemFactory->create([
-                'data' => ['sku' => $sku, 'quantity' => (float) ($requestedItem['qty'] ?? 1)],
-            ]);
-            $matchResults[] = $this->productMatcher->match($lineItem);
-        }
-
-        return $matchResults;
     }
 
     public function createCsrfValidationException(

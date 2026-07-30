@@ -54,7 +54,9 @@ class Index implements \Magento\Framework\App\Action\HttpPostActionInterface
             $this->messageManager->addSuccessMessage(
                 __('We added %1 product(s) to your basket. Please review it before checkout.', $summary->getAddedCount())
             );
-        } else {
+        }
+
+        if ($summary->getAddedCount() === 0) {
             $this->messageManager->addNoticeMessage(
                 __('We could not match any products from your file. Please try a clearer file or add products manually.')
             );

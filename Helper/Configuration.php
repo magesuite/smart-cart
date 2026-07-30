@@ -21,6 +21,9 @@ class Configuration
     public const XML_PATH_DEBUG = 'smartcart/ai/debug';
     public const XML_PATH_MAX_FILE_SIZE = 'smartcart/upload/max_file_size';
     public const XML_PATH_ALLOWED_EXTENSIONS = 'smartcart/upload/allowed_extensions';
+    public const XML_PATH_MAX_REQUESTS_PER_MINUTE = 'smartcart/throttle/max_requests_per_minute';
+    public const XML_PATH_MAX_CONCURRENT = 'smartcart/throttle/max_concurrent';
+    public const XML_PATH_MAX_ITEMS_PER_REQUEST = 'smartcart/throttle/max_items_per_request';
 
     public function __construct(
         protected \Magento\Framework\App\Config\ScopeConfigInterface $scopeConfig,
@@ -133,6 +136,25 @@ class Configuration
         ));
 
         return array_values($extensions);
+    }
+
+    public function getMaxRequestsPerMinute(?int $storeId = null): int
+    {
+        return (int) $this->getValue(self::XML_PATH_MAX_REQUESTS_PER_MINUTE, $storeId);
+    }
+
+    public function getMaxConcurrentExtractions(?int $storeId = null): int
+    {
+        $maxConcurrent = (int) $this->getValue(self::XML_PATH_MAX_CONCURRENT, $storeId);
+
+        return $maxConcurrent > 0 ? $maxConcurrent : 2;
+    }
+
+    public function getMaxItemsPerRequest(?int $storeId = null): int
+    {
+        $maxItems = (int) $this->getValue(self::XML_PATH_MAX_ITEMS_PER_REQUEST, $storeId);
+
+        return $maxItems > 0 ? $maxItems : 100;
     }
 
     protected function getValue(string $path, ?int $storeId): mixed

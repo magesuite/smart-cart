@@ -6,7 +6,7 @@
     <preference for="MageSuite\SmartCart\Api\ProductMatcherInterface"
                 type="MageSuite\SmartCart\Model\ProductMatcher"/>
     <preference for="MageSuite\SmartCart\Api\SmartCartProcessorInterface"
-                type="MageSuite\SmartCart\Model\SmartCartProcessor"/>
+                type="MageSuite\SmartCart\Model\Throttle\ThrottledSmartCartProcessor"/>
 
     <type name="MageSuite\SmartCart\Model\Ai\AiExtractorProvider">
         <arguments>

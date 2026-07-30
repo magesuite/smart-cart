@@ -11,18 +11,14 @@ class FormConfig implements \Magento\Framework\View\Element\Block\ArgumentInterf
     public function __construct(
         protected \Magento\Framework\Data\Form\FormKey $formKey,
         protected \Magento\Framework\UrlInterface $urlBuilder,
-        protected \MageSuite\SmartCart\Helper\Configuration $configuration
+        protected \MageSuite\SmartCart\Helper\Configuration $configuration,
+        protected \Magento\Framework\View\LayoutInterface $layout
     ) {
     }
 
     public function getFormKey(): string
     {
         return $this->formKey->getFormKey();
-    }
-
-    public function getActionUrl(): string
-    {
-        return $this->urlBuilder->getUrl('smartcart/upload');
     }
 
     public function getExtractUrl(): string
@@ -70,5 +66,22 @@ class FormConfig implements \Magento\Framework\View\Element\Block\ArgumentInterf
     public function isCameraCaptureSupported(): bool
     {
         return (bool) array_intersect(self::IMAGE_EXTENSIONS, $this->configuration->getAllowedExtensions());
+    }
+
+    public function getButtonIconHtml(): string
+    {
+        return $this->layout->createBlock(
+            \MageSuite\ThemeHelpers\Block\Icon::class,
+            '',
+            [
+                'data' => [
+                    'icon_url' => 'images/icons/button/icon-default-primary.svg',
+                    'css_class' => 'cs-button__icon cs-smartcart__button-icon',
+                    'alt_text' => (string) __('Submit'),
+                    'inlined' => true,
+                    'lazy_loaded' => true,
+                ],
+            ]
+        )->toHtml();
     }
 }

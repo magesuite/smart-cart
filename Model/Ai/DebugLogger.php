@@ -7,6 +7,7 @@ namespace MageSuite\SmartCart\Model\Ai;
 class DebugLogger
 {
     public const MAX_VALUE_LENGTH = 4096;
+    public const REDACTED_KEYS = ['images', 'data'];
 
     public function __construct(
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
@@ -39,11 +40,18 @@ class DebugLogger
     }
 
     /**
-     * Replaces oversized values (base64 images/documents) with a short marker so the log stays readable.
+     * Replaces known image/document payload fields (regardless of size) and any other oversized
+     * values with a short marker so the log stays readable and never persists uploaded file contents.
      */
     protected function redact(array $data): array
     {
         foreach ($data as $key => $value) {
+            if (is_string($key) && in_array($key, self::REDACTED_KEYS, true)) {
+                $data[$key] = $this->redactValue($value);
+
+                continue;
+            }
+
             if (is_array($value)) {
                 $data[$key] = $this->redact($value);
 
@@ -56,5 +64,18 @@ class DebugLogger
         }
 
         return $data;
+    }
+
+    protected function redactValue(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            return array_map(fn (mixed $item): mixed => $this->redactValue($item), $value);
+        }
+
+        if (is_string($value)) {
+            return sprintf('[omitted %d chars]', strlen($value));
+        }
+
+        return $value;
     }
 }

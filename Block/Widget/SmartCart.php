@@ -12,6 +12,7 @@ class SmartCart extends \Magento\Framework\View\Element\Template implements \Mag
         \Magento\Framework\View\Element\Template\Context $context,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
         protected \MageSuite\SmartCart\ViewModel\FormConfig $formConfig,
+        protected \Magento\Framework\Serialize\Serializer\Json $json,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -48,6 +49,21 @@ class SmartCart extends \Magento\Framework\View\Element\Template implements \Mag
         $title = trim((string) $this->getData('modal_title'));
 
         return $title !== '' ? $title : (string) __('Order from an invoice or order file');
+    }
+
+    public function getInitDataForJS(string $uid): string
+    {
+        return $this->json->serialize([
+            '#' . $uid => [
+                'MageSuite_SmartCart/js/smart-cart-modal' => [
+                    'extractUrl' => $this->formConfig->getExtractUrl(),
+                    'addToCartUrl' => $this->formConfig->getAddToCartUrl(),
+                    'formKey' => $this->formConfig->getFormKey(),
+                    'fileField' => $this->formConfig->getFileFieldName(),
+                    'title' => $this->getModalTitle(),
+                ],
+            ],
+        ]);
     }
 
     public function getButtonIconHtml(): string

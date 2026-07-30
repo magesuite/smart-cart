@@ -23,6 +23,11 @@
                 <max_file_size>10</max_file_size>
                 <allowed_extensions>pdf,png,jpg,jpeg,webp,gif</allowed_extensions>
             </upload>
+            <throttle>
+                <max_requests_per_minute>6</max_requests_per_minute>
+                <max_concurrent>2</max_concurrent>
+                <max_items_per_request>100</max_items_per_request>
+            </throttle>
         </smartcart>
     </default>
 </config>

@@ -13,9 +13,7 @@ class Extract implements
         protected \Magento\Framework\Controller\ResultFactory $resultFactory,
         protected \Magento\Framework\Data\Form\FormKey\Validator $formKeyValidator,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
-        protected \MageSuite\SmartCart\Model\File\UploadedFileReader $uploadedFileReader,
-        protected \MageSuite\SmartCart\Api\SmartCartProcessorInterface $smartCartProcessor,
-        protected \MageSuite\SmartCart\Model\Ajax\MatchResultPresenter $matchResultPresenter,
+        protected \MageSuite\SmartCart\Model\Ajax\ExtractionResultBuilder $extractionResultBuilder,
         protected \Psr\Log\LoggerInterface $logger
     ) {
     }
@@ -30,10 +28,7 @@ class Extract implements
         }
 
         try {
-            $file = $this->uploadedFileReader->read(
-                (array) $this->request->getFiles(\MageSuite\SmartCart\Controller\Upload\Index::FILE_FIELD)
-            );
-            $payload = $this->matchResultPresenter->present($this->smartCartProcessor->process($file));
+            $payload = $this->extractionResultBuilder->build($this->request);
             $payload['success'] = true;
 
             if (empty($payload['items'])) {
@@ -43,6 +38,10 @@ class Extract implements
             }
 
             return $result->setData($payload);
+        } catch (\MageSuite\SmartCart\Model\Throttle\ThrottleLimitExceededException $exception) {
+            $result->setHttpResponseCode(429);
+
+            return $result->setData(['success' => false, 'message' => $exception->getMessage()]);
         } catch (\Magento\Framework\Exception\LocalizedException $exception) {
             return $result->setData(['success' => false, 'message' => $exception->getMessage()]);
         } catch (\Throwable $exception) {

@@ -18,7 +18,7 @@ class MatchResultPresenter
      * Converts match results into a payload for the review table.
      *
      * @param \MageSuite\SmartCart\Model\Data\MatchResult[] $matchResults
-     * @return array{items: array<int, array<string, mixed>>, unmatched: string[]}
+     * @return array{items: array<int, array<string, int|string|float|array>>, unmatched: string[]}
      */
     public function present(array $matchResults): array
     {
@@ -39,7 +39,7 @@ class MatchResultPresenter
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<string, int|string|float|array>
      */
     protected function presentItem(\MageSuite\SmartCart\Model\Data\MatchResult $matchResult): array
     {

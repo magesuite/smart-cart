@@ -88,6 +88,43 @@ class ProductMatcherTest extends \PHPUnit\Framework\TestCase
 
     #[\Magento\TestFramework\Fixture\DataFixture(
         \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'variant-disabled-parent', 'price' => 25],
+        'child'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Attribute::class,
+        ['options' => ['Blue', 'Red']],
+        'attribute'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Product::class,
+        [
+            'sku' => 'disabled-configurable-parent',
+            'name' => 'Disabled Configurable Parent',
+            'status' => \Magento\Catalog\Model\Product\Attribute\Source\Status::STATUS_DISABLED,
+            '_options' => ['$attribute$'],
+            '_links' => ['$child$'],
+        ],
+        'configurable'
+    )]
+    public function testDoesNotAttachConfigurableSelectionWhenParentIsDisabled(): void
+    {
+        // The variant SKU itself is enabled and matches directly; only its configurable parent is
+        // disabled. CartFiller adds through the parent whenever a selection is attached, and Magento's
+        // quote rejects a disabled parent as not salable, so the match must fall back to the plain
+        // variant instead of presenting a configurable selection that could never actually be added.
+        $result = $this->productMatcher->match(
+            $this->lineItem(['sku' => 'variant-disabled-parent', 'quantity' => 1])
+        );
+
+        $this->assertTrue($result->isMatched());
+        $this->assertFalse($result->isConfigurable());
+        $this->assertSame('variant-disabled-parent', $result->getProduct()->getSku());
+        $this->assertNull($result->getConfigurableSelection());
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
         ['sku' => 'variant-blue', 'price' => 25],
         'child'
     )]
@@ -113,6 +150,40 @@ class ProductMatcherTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($result->isConfigurable());
         $this->assertSame('variant-blue', $result->getProduct()->getSku());
         $this->assertSame('variant-configurable', $result->getConfigurableSelection()->getParentProduct()->getSku());
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'variant-dark-blue', 'price' => 25],
+        'child'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Attribute::class,
+        ['options' => ['Dark Blue', 'Red']],
+        'attribute'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Product::class,
+        [
+            'sku' => 'multiword-configurable',
+            'name' => 'Multiword Configurable',
+            '_options' => ['$attribute$'],
+            '_links' => ['$child$'],
+        ],
+        'configurable'
+    )]
+    public function testResolvesVariantWithMultiWordOptionLabel(): void
+    {
+        // The hint tokenizes into individual words ("dark", "blue"), so the resolver must
+        // match the option label as a phrase, not by looking for "dark blue" as one token.
+        $result = $this->productMatcher->match(
+            $this->lineItem(['sku' => 'variant-dark-blue-typo', 'name' => 'Multiword Configurable'])
+        );
+
+        $this->assertTrue($result->isMatched());
+        $this->assertTrue($result->isConfigurable());
+        $this->assertSame('variant-dark-blue', $result->getProduct()->getSku());
+        $this->assertSame('multiword-configurable', $result->getConfigurableSelection()->getParentProduct()->getSku());
     }
 
     #[\Magento\TestFramework\Fixture\DataFixture(

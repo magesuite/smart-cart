@@ -9,7 +9,8 @@ class PdfRasterizer
     public const MAX_PAGES = 15;
 
     public function __construct(
-        protected \MageSuite\SmartCart\Model\Ai\ImageResizer $imageResizer
+        protected \MageSuite\SmartCart\Model\Ai\ImageResizer $imageResizer,
+        protected \Magento\Framework\Filesystem\Driver\File $file
     ) {
     }
 
@@ -31,10 +32,27 @@ class PdfRasterizer
             );
         }
 
+        $tempFile = sys_get_temp_dir() . '/smartcart_' . bin2hex(random_bytes(16)) . '.pdf';
+        $this->file->filePutContents($tempFile, $pdfContents);
+
         try {
-            $document = new \Imagick();
-            $document->setResolution($resolution, $resolution);
-            $document->readImageBlob($pdfContents);
+            return $this->rasterizePages($tempFile, $resolution, $maxDimension);
+        } finally {
+            $this->file->deleteFile($tempFile);
+        }
+    }
+
+    /**
+     * Reads only the first self::MAX_PAGES pages via Imagick's page-range syntax, so Ghostscript
+     * rasterizes at most that many pages instead of the whole document before the limit is enforced.
+     */
+    protected function rasterizePages(string $tempFile, int $resolution, int $maxDimension): array
+    {
+        $document = new \Imagick();
+        $document->setResolution($resolution, $resolution);
+
+        try {
+            $document->readImage($tempFile . '[0-' . (self::MAX_PAGES - 1) . ']');
         } catch (\ImagickException $exception) {
             throw new \Magento\Framework\Exception\LocalizedException(
                 __('The PDF could not be read. Please ensure Ghostscript is installed, or upload an image instead.'),

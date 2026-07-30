@@ -69,6 +69,7 @@ class ConfigurableResolver
     }
 
     /**
+     * @param \Magento\Catalog\Api\Data\ProductInterface $parentProduct
      * @param string[] $tokens
      * @return array<int, int>|null
      */
@@ -92,7 +93,9 @@ class ConfigurableResolver
     }
 
     /**
-     * @param array<int, int> $superAttribute
+     * @param \Magento\Catalog\Api\Data\ProductInterface $parentProduct
+     * @param array $superAttribute
+     * @param int $storeId
      */
     protected function loadVariantProduct(
         \Magento\Catalog\Api\Data\ProductInterface $parentProduct,
@@ -125,7 +128,10 @@ class ConfigurableResolver
     /**
      * Returns the option value index when exactly one option label matches a hint token, null otherwise.
      *
-     * @param array<int, array{value?: mixed, label?: mixed}> $options
+     * Labels are tokenized the same way as the hint and matched as a contiguous phrase, so multi-word
+     * labels such as "Dark Blue" are found even though the hint was split into individual word tokens.
+     *
+     * @param array $options
      * @param string[] $tokens
      */
     protected function matchOptionValueByTokens(array $options, array $tokens): ?int
@@ -133,9 +139,9 @@ class ConfigurableResolver
         $matchedValues = [];
 
         foreach ($options as $option) {
-            $label = mb_strtolower(trim((string) ($option['label'] ?? '')));
+            $labelTokens = $this->tokenize((string) ($option['label'] ?? ''));
 
-            if ($label === '' || !in_array($label, $tokens, true)) {
+            if (empty($labelTokens) || !$this->containsPhrase($tokens, $labelTokens)) {
                 continue;
             }
 
@@ -143,6 +149,23 @@ class ConfigurableResolver
         }
 
         return count($matchedValues) === 1 ? (int) array_key_first($matchedValues) : null;
+    }
+
+    /**
+     * @param string[] $haystack
+     * @param string[] $needle
+     */
+    protected function containsPhrase(array $haystack, array $needle): bool
+    {
+        $needleLength = count($needle);
+
+        for ($start = 0, $limit = count($haystack) - $needleLength; $start <= $limit; $start++) {
+            if (array_slice($haystack, $start, $needleLength) === $needle) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function loadParentProduct(int $childId, int $storeId): ?\Magento\Catalog\Api\Data\ProductInterface
@@ -197,7 +220,8 @@ class ConfigurableResolver
     }
 
     /**
-     * @param array<int, array{value?: mixed, label?: mixed}> $options
+     * @param array $options
+     * @param int $valueIndex
      */
     protected function resolveOptionLabel(array $options, int $valueIndex): string
     {

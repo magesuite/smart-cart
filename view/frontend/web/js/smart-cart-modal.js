@@ -2,8 +2,9 @@ define([
     'jquery',
     'Magento_Ui/js/modal/modal',
     'mage/translate',
+    'MageSuite_SmartCart/js/results-renderer',
     'mage/cookies'
-], function ($, modal, $t) {
+], function ($, modal, $t, resultsRenderer) {
     'use strict';
 
     /**
@@ -18,12 +19,14 @@ define([
             $trigger = $root.find('[data-role="open"]'),
             $modal = $root.find('[data-role="modal"]'),
             $uploadStep = $modal.find('[data-role="upload-step"]'),
-            $dropzone = $modal.find('.smart-order-modal__dropzone'),
+            $dropzone = $modal.find('.smart-cart-modal__dropzone'),
             $file = $modal.find('[data-role="file"]'),
             $camera = $modal.find('[data-role="camera"]'),
             $fileName = $modal.find('[data-role="file-name"]'),
             $uploadBtn = $modal.find('[data-role="upload-btn"]'),
             $loader = $modal.find('[data-role="loader"]'),
+            $loaderText = $modal.find('[data-role="loader-text"]'),
+            defaultLoaderText = $loaderText.text(),
             $resultsStep = $modal.find('[data-role="results-step"]'),
             $rows = $modal.find('[data-role="rows"]'),
             $addBtn = $modal.find('[data-role="add-btn"]'),
@@ -33,7 +36,7 @@ define([
 
         $modal.modal({
             type: 'popup',
-            modalClass: 'smart-order-modal-wrapper',
+            modalClass: 'smart-cart-modal-wrapper',
             title: config.title,
             responsive: true,
             clickableOverlay: true,
@@ -121,10 +124,14 @@ define([
             syncFileName();
         }
 
-        function showStep(step) {
+        function showStep(step, loaderMessage) {
             $uploadStep.toggle(step === 'upload');
             $loader.toggle(step === 'loading');
             $resultsStep.toggle(step === 'results');
+
+            if (step === 'loading') {
+                $loaderText.text(loaderMessage || defaultLoaderText);
+            }
         }
 
         function showError(message) {
@@ -178,57 +185,14 @@ define([
             $rows.empty();
 
             $.each(items, function (index, item) {
-                $rows.append(renderItem(item));
+                $rows.append(resultsRenderer.renderItem(item));
             });
 
             $rows.find('[data-role="select"]').on('change', function () {
-                $(this).closest('.smart-order-modal__item')
+                $(this).closest('.smart-cart-modal__item')
                     .toggleClass('is-unselected', !$(this).prop('checked'));
                 updateAddState();
             });
-        }
-
-        function renderItem(item) {
-            var $item = $('<div>').addClass('smart-order-modal__item').attr('data-sku', item.sku),
-                $select = $('<input type="checkbox" checked>')
-                    .addClass('smart-order-modal__select').attr('data-role', 'select'),
-                $thumb = $('<div>').addClass('smart-order-modal__thumb'),
-                $qty = $('<input type="number" min="1" step="1">')
-                    .addClass('smart-order-modal__qty').attr('data-role', 'qty').val(item.qty);
-
-            if (item.image) {
-                $('<img>').attr({ src: item.image, alt: item.name, loading: 'lazy' }).appendTo($thumb);
-            }
-
-            $select.appendTo($item);
-            $thumb.appendTo($item);
-            renderInfo(item).appendTo($item);
-            $qty.appendTo($item);
-            $('<div>').addClass('smart-order-modal__price').text(item.price_formatted).appendTo($item);
-
-            return $item;
-        }
-
-        function renderInfo(item) {
-            var $info = $('<div>').addClass('smart-order-modal__info');
-
-            $('<span>').addClass('smart-order-modal__name').text(item.name).appendTo($info);
-            $('<span>').addClass('smart-order-modal__sku').text(item.sku).appendTo($info);
-
-            if (item.type === 'configurable' && item.options && item.options.length) {
-                var $options = $('<div>').addClass('smart-order-modal__options');
-
-                $.each(item.options, function (index, option) {
-                    $('<span>').addClass('smart-order-modal__option')
-                        .append($('<b>').text(option.label + ':'))
-                        .append(document.createTextNode(' ' + option.value))
-                        .appendTo($options);
-                });
-
-                $options.appendTo($info);
-            }
-
-            return $info;
         }
 
         function renderUnmatched(unmatched) {
@@ -237,28 +201,7 @@ define([
                 return;
             }
 
-            $unmatched
-                .text($t('We could not match these lines: ') + unmatched.join(', '))
-                .show();
-        }
-
-        function collectSelected() {
-            var items = [];
-
-            $rows.find('.smart-order-modal__item').each(function () {
-                var $row = $(this);
-
-                if (!$row.find('[data-role="select"]').prop('checked')) {
-                    return;
-                }
-
-                items.push({
-                    sku: $row.attr('data-sku'),
-                    qty: parseFloat($row.find('[data-role="qty"]').val()) || 1
-                });
-            });
-
-            return items;
+            $unmatched.text(resultsRenderer.unmatchedMessage(unmatched)).show();
         }
 
         function updateAddState() {
@@ -266,21 +209,31 @@ define([
         }
 
         function addToCart() {
-            var items = collectSelected();
+            var items = resultsRenderer.collectSelected($rows);
 
             if (!items.length) {
                 showError($t('Please select at least one product.'));
                 return;
             }
 
+            if (resultsRenderer.hasInvalidQuantity(items)) {
+                showError($t('Please enter a valid quantity (a whole number of 1 or more) for each selected product.'));
+                return;
+            }
+
             hideError();
-            showStep('loading');
+            showStep('loading', $t('Adding the selected products to your cart…'));
 
             $.ajax({
                 url: config.addToCartUrl,
                 type: 'POST',
                 dataType: 'json',
-                data: { form_key: getFormKey(), items: JSON.stringify(items) }
+                data: {
+                    form_key: getFormKey(),
+                    items: JSON.stringify(items.map(function (item) {
+                        return { sku: item.sku, qty: Number(item.qty) };
+                    }))
+                }
             }).done(function (response) {
                 if (response.success && response.redirect_url) {
                     window.location.href = response.redirect_url;

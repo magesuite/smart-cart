@@ -14,7 +14,10 @@ class UploadValidatorTest extends \PHPUnit\Framework\TestCase
         $configuration->method('getAllowedExtensions')->willReturn(['pdf', 'png', 'jpg']);
         $configuration->method('getMaxFileSizeBytes')->willReturn(1048576);
 
-        $this->validator = new \MageSuite\SmartCart\Model\File\UploadValidator($configuration);
+        $this->validator = new \MageSuite\SmartCart\Model\File\UploadValidator(
+            $configuration,
+            new \Magento\Framework\Filesystem\Io\File()
+        );
     }
 
     public function testAcceptsValidFile(): void

@@ -109,6 +109,24 @@
                     <comment>Comma-separated, e.g. pdf,png,jpg,jpeg,webp,gif</comment>
                 </field>
             </group>
+            <group id="throttle" translate="label" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Abuse Protection</label>
+                <field id="max_requests_per_minute" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Max Requests Per Minute (per IP)</label>
+                    <comment>Caps how many upload/extract requests a single IP address may make per minute. Set to 0 to disable this limit.</comment>
+                    <validate>validate-digits</validate>
+                </field>
+                <field id="max_concurrent" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Max Concurrent Extractions</label>
+                    <comment>Caps how many AI extraction requests may run at the same time store-wide, regardless of how many different guest sessions submit them, to protect PHP workers, rasterization, and AI provider capacity from being exhausted at once.</comment>
+                    <validate>validate-digits</validate>
+                </field>
+                <field id="max_items_per_request" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Max Items Per Add-to-Cart Request</label>
+                    <comment>Caps how many line items a single "add selected to cart" request may submit, so a guest cannot force excessive catalog lookups with an oversized items payload.</comment>
+                    <validate>validate-digits</validate>
+                </field>
+            </group>
         </section>
     </system>
 </config>
