@@ -6,6 +6,8 @@ namespace MageSuite\SmartCart\ViewModel;
 
 class FormConfig implements \Magento\Framework\View\Element\Block\ArgumentInterface
 {
+    protected const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+
     public function __construct(
         protected \Magento\Framework\Data\Form\FormKey $formKey,
         protected \Magento\Framework\UrlInterface $urlBuilder,
@@ -59,5 +61,14 @@ class FormConfig implements \Magento\Framework\View\Element\Block\ArgumentInterf
     public function getMaxFileSizeMb(): int
     {
         return (int) round($this->configuration->getMaxFileSizeBytes() / 1024 / 1024);
+    }
+
+    /**
+     * Whether the admin-configured allowed extensions include at least one image type,
+     * so a "take a photo" camera capture control makes sense to offer.
+     */
+    public function isCameraCaptureSupported(): bool
+    {
+        return (bool) array_intersect(self::IMAGE_EXTENSIONS, $this->configuration->getAllowedExtensions());
     }
 }

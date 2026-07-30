@@ -15,6 +15,7 @@ class OllamaExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
         protected \MageSuite\SmartCart\Model\Ai\PromptBuilder $promptBuilder,
         protected \MageSuite\SmartCart\Model\Ai\LineItemJsonParser $lineItemJsonParser,
         protected \MageSuite\SmartCart\Model\Ai\PdfRasterizer $pdfRasterizer,
+        protected \MageSuite\SmartCart\Model\Ai\ImageResizer $imageResizer,
         protected \MageSuite\SmartCart\Model\Ai\DebugLogger $debugLogger,
         protected \Psr\Log\LoggerInterface $logger
     ) {
@@ -71,11 +72,17 @@ class OllamaExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
      */
     protected function buildImages(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
+        $maxDimension = $this->configuration->getImageMaxDimension();
+
         if ($file->isPdf()) {
-            return $this->pdfRasterizer->rasterize($file->getContents(), $this->configuration->getPdfResolution());
+            return $this->pdfRasterizer->rasterize(
+                $file->getContents(),
+                $this->configuration->getPdfResolution(),
+                $maxDimension
+            );
         }
 
-        return [$file->getBase64Contents()];
+        return [base64_encode($this->imageResizer->resize($file->getContents(), $maxDimension))];
     }
 
     protected function buildPayload(string $model, array $images): array

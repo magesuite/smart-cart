@@ -8,16 +8,22 @@ class PdfRasterizer
 {
     public const MAX_PAGES = 15;
 
+    public function __construct(
+        protected \MageSuite\SmartCart\Model\Ai\ImageResizer $imageResizer
+    ) {
+    }
+
     /**
      * Rasterizes a PDF into base64-encoded PNG images, one per page.
      * Requires the Imagick extension with a working Ghostscript delegate.
      *
      * @param string $pdfContents Raw PDF bytes.
      * @param int $resolution Rasterization DPI.
+     * @param int $maxDimension Downscale each page so neither side exceeds this many pixels.
      * @return string[] Base64-encoded PNG images.
      * @throws \Magento\Framework\Exception\LocalizedException
      */
-    public function rasterize(string $pdfContents, int $resolution): array
+    public function rasterize(string $pdfContents, int $resolution, int $maxDimension): array
     {
         if (!class_exists(\Imagick::class)) {
             throw new \Magento\Framework\Exception\LocalizedException(
@@ -47,7 +53,7 @@ class PdfRasterizer
             $page->setImageBackgroundColor('white');
             $page->setImageAlphaChannel(\Imagick::ALPHACHANNEL_REMOVE);
             $page->setImageFormat('png');
-            $images[] = base64_encode($page->getImageBlob());
+            $images[] = base64_encode($this->imageResizer->resize($page->getImageBlob(), $maxDimension));
             $pageNumber++;
         }
 

@@ -13,6 +13,7 @@ class Configuration
     public const XML_PATH_SELF_HOSTED_ENDPOINT = 'smartcart/ai/self_hosted_endpoint';
     public const XML_PATH_SELF_HOSTED_MODEL = 'smartcart/ai/self_hosted_model';
     public const XML_PATH_PDF_RESOLUTION = 'smartcart/ai/pdf_resolution';
+    public const XML_PATH_IMAGE_MAX_DIMENSION = 'smartcart/ai/image_max_dimension';
     public const XML_PATH_NUM_CTX = 'smartcart/ai/num_ctx';
     public const XML_PATH_KEEP_ALIVE = 'smartcart/ai/keep_alive';
     public const XML_PATH_MAX_TOKENS = 'smartcart/ai/max_tokens';
@@ -81,6 +82,13 @@ class Configuration
         $resolution = (int) $this->getValue(self::XML_PATH_PDF_RESOLUTION, $storeId);
 
         return $resolution > 0 ? $resolution : 200;
+    }
+
+    public function getImageMaxDimension(?int $storeId = null): int
+    {
+        $maxDimension = (int) $this->getValue(self::XML_PATH_IMAGE_MAX_DIMENSION, $storeId);
+
+        return $maxDimension > 0 ? $maxDimension : 2000;
     }
 
     public function getNumCtx(?int $storeId = null): int

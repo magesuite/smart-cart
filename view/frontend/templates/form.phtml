@@ -31,6 +31,7 @@ $viewModel = $block->getData('view_model');
                        id="smart-order-file"
                        name="<?= $escaper->escapeHtmlAttr($viewModel->getFileFieldName()) ?>"
                        accept="<?= $escaper->escapeHtmlAttr($viewModel->getAcceptAttribute()) ?>"
+                       data-smart-order-file
                        required/>
                 <div class="note">
                     <?= $escaper->escapeHtml(__(
@@ -41,6 +42,25 @@ $viewModel = $block->getData('view_model');
                 </div>
             </div>
         </div>
+        <?php if ($viewModel->isCameraCaptureSupported()): ?>
+        <div class="field smart-order__camera-field">
+            <div class="control">
+                <label class="action secondary" for="smart-order-camera">
+                    <span><?= $escaper->escapeHtml(__('Take a photo instead')) ?></span>
+                </label>
+                <input type="file"
+                       id="smart-order-camera"
+                       accept="image/*"
+                       capture="environment"
+                       data-smart-order-camera/>
+            </div>
+        </div>
+        <style>
+            .smart-order__camera-field input[data-smart-order-camera] {
+                position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden;
+            }
+        </style>
+        <?php endif; ?>
         <div class="actions-toolbar">
             <div class="primary">
                 <button type="submit" class="action primary" data-smart-order-submit>

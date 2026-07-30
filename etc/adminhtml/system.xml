@@ -60,6 +60,14 @@
                         <field id="provider">ollama</field>
                     </depends>
                 </field>
+                <field id="image_max_dimension" translate="label comment" type="text" sortOrder="72" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Max Image Dimension (px)</label>
+                    <comment>Uploaded images and rasterized PDF pages are downscaled so neither side exceeds this many pixels, preserving aspect ratio (never upscaled). Smaller images encode and process much faster on CPU with little to no OCR quality loss. Requires the PHP Imagick extension; falls back to the original size if unavailable.</comment>
+                    <validate>validate-digits</validate>
+                    <depends>
+                        <field id="provider">ollama</field>
+                    </depends>
+                </field>
                 <field id="num_ctx" translate="label comment" type="text" sortOrder="75" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>Context Window (num_ctx)</label>
                     <comment>Ollama context size in tokens. High-resolution document images produce thousands of image tokens, so a small context (e.g. the 4096 default) rejects the request. 8192 fits a single page at 200 DPI; raise it for higher DPI or multi-page files.</comment>

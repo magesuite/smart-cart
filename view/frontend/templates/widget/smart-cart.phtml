@@ -16,7 +16,7 @@ $jsConfig = [
     'fileField' => $formConfig->getFileFieldName(),
     'title' => (string) __('Cart from a file'),
 ];
-$jsInit = ['#' . $uid => ['MageSuite_SmartCart/js/smart-order-modal' => $jsConfig]];
+$jsInit = ['#' . $uid => ['MageSuite_SmartCart/js/smart-cart-modal' => $jsConfig]];
 ?>
 <div class="smart-order-widget" id="<?= $escaper->escapeHtmlAttr($uid) ?>">
     <button type="button" class="action primary smart-order-widget__trigger" data-role="open">
@@ -55,6 +55,26 @@ $jsInit = ['#' . $uid => ['MageSuite_SmartCart/js/smart-order-modal' => $jsConfi
                        data-role="file"
                        accept="<?= $escaper->escapeHtmlAttr($formConfig->getAcceptAttribute()) ?>"/>
             </label>
+            <?php if ($formConfig->isCameraCaptureSupported()): ?>
+            <div class="smart-order-modal__camera-row">
+                <span class="smart-order-modal__camera-divider"><?= $escaper->escapeHtml(__('or')) ?></span>
+                <label class="smart-order-modal__camera-btn" for="<?= $escaper->escapeHtmlAttr($uid) ?>-camera">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+                         stroke="currentColor" stroke-width="1.6"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 8a2 2 0 0 1 2-2h1.2a1 1 0 0 0 .86-.5l.68-1.14A1 1 0 0 1 9.6 4h4.8a1 1 0 0 1 .86.36l.68 1.14a1 1 0 0 0 .86.5H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"/>
+                        <circle cx="12" cy="13" r="3.2"/>
+                    </svg>
+                    <span><?= $escaper->escapeHtml(__('Take a photo')) ?></span>
+                </label>
+                <input type="file"
+                       class="smart-order-modal__camera-input"
+                       id="<?= $escaper->escapeHtmlAttr($uid) ?>-camera"
+                       data-role="camera"
+                       accept="image/*"
+                       capture="environment"/>
+            </div>
+            <?php endif; ?>
             <div class="actions-toolbar smart-order-modal__actions">
                 <div class="primary">
                     <button type="button" class="cs-button cs-button--primary cs-button--icon-right cs-smartcart__button" data-role="upload-btn">
@@ -119,6 +139,20 @@ $jsInit = ['#' . $uid => ['MageSuite_SmartCart/js/smart-order-modal' => $jsConfi
     .smart-order-modal__dropzone-hint { font-size: 1.2rem; color: var(--so-muted); }
     .smart-order-modal__dropzone.has-file .smart-order-modal__dropzone-hint { color: var(--so-primary-dark); font-weight: 600; }
     .smart-order-modal__file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+
+    /* Camera capture */
+    .smart-order-modal__camera-row {
+        display: flex; align-items: center; justify-content: center; gap: 1.2rem; margin-top: 1.6rem;
+    }
+    .smart-order-modal__camera-divider { font-size: 1.2rem; color: var(--so-muted); text-transform: uppercase; }
+    .smart-order-modal__camera-btn {
+        display: inline-flex; align-items: center; gap: .6rem; cursor: pointer;
+        padding: .8rem 1.6rem; border: 1px solid var(--so-border); border-radius: var(--so-radius);
+        font-size: 1.3rem; font-weight: 600; color: var(--so-primary-dark);
+        background: #fff; transition: border-color .2s ease, background-color .2s ease;
+    }
+    .smart-order-modal__camera-btn:hover { border-color: var(--so-primary); background: #eef1fb; }
+    .smart-order-modal__camera-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 
     .smart-order-modal__actions { margin-top: 2.4rem; text-align: right; }
     .smart-order-modal__submit { min-width: 18rem; }

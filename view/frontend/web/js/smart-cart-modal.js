@@ -20,6 +20,7 @@ define([
             $uploadStep = $modal.find('[data-role="upload-step"]'),
             $dropzone = $modal.find('.smart-order-modal__dropzone'),
             $file = $modal.find('[data-role="file"]'),
+            $camera = $modal.find('[data-role="camera"]'),
             $fileName = $modal.find('[data-role="file-name"]'),
             $uploadBtn = $modal.find('[data-role="upload-btn"]'),
             $loader = $modal.find('[data-role="loader"]'),
@@ -48,6 +49,7 @@ define([
         $uploadBtn.on('click', upload);
         $addBtn.on('click', addToCart);
         $file.on('change', syncFileName);
+        $camera.on('change', useCameraCapture);
         bindDragAndDrop();
 
         function getFormKey() {
@@ -59,6 +61,25 @@ define([
 
             $dropzone.toggleClass('has-file', !!file);
             $fileName.text(file ? file.name : defaultHint);
+        }
+
+        /**
+         * Funnels a photo captured via the camera input into the main file input,
+         * so upload() has a single source of truth regardless of how the file arrived.
+         */
+        function useCameraCapture() {
+            var file = $camera.length ? $camera[0].files[0] : null,
+                dataTransfer;
+
+            if (!file || typeof DataTransfer === 'undefined') {
+                return;
+            }
+
+            dataTransfer = new DataTransfer();
+            dataTransfer.items.add(file);
+            $file[0].files = dataTransfer.files;
+            $camera.val('');
+            syncFileName();
         }
 
         function bindDragAndDrop() {
@@ -96,6 +117,7 @@ define([
             $rows.empty();
             $unmatched.hide().empty();
             $file.val('');
+            $camera.val('');
             syncFileName();
         }
 
