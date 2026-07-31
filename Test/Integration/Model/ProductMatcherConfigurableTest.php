@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MageSuite\SmartCart\Test\Integration\Model;
+
+#[\Magento\TestFramework\Fixture\DbIsolation(true)]
+class ProductMatcherConfigurableTest extends \PHPUnit\Framework\TestCase
+{
+    protected \Magento\TestFramework\ObjectManager $objectManager;
+    protected ?\MageSuite\SmartCart\Api\ProductMatcherInterface $productMatcher;
+    protected ?\MageSuite\SmartCart\Model\Data\LineItemFactory $lineItemFactory;
+    protected ?\Magento\TestFramework\Fixture\DataFixtureStorage $fixtures;
+
+    protected function setUp(): void
+    {
+        $this->objectManager = \Magento\TestFramework\Helper\Bootstrap::getObjectManager();
+        $this->productMatcher = $this->objectManager->get(\MageSuite\SmartCart\Api\ProductMatcherInterface::class);
+        $this->lineItemFactory = $this->objectManager->get(\MageSuite\SmartCart\Model\Data\LineItemFactory::class);
+        $this->fixtures = $this->objectManager
+            ->get(\Magento\TestFramework\Fixture\DataFixtureStorageManager::class)
+            ->getStorage();
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'smart-order-variant', 'price' => 25],
+        'child'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Attribute::class,
+        as: 'attribute'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Product::class,
+        ['sku' => 'smart-order-configurable', 'name' => 'Smart Cart Configurable', '_options' => ['$attribute$'], '_links' => ['$child$']],
+        'configurable'
+    )]
+    public function testResolvesConfigurableParentForVariantSku(): void
+    {
+        $result = $this->productMatcher->match($this->lineItem(['sku' => 'smart-order-variant', 'quantity' => 2]));
+
+        $this->assertTrue($result->isMatched());
+        $this->assertTrue($result->isConfigurable());
+        $this->assertSame('smart-order-variant', $result->getProduct()->getSku());
+
+        $selection = $result->getConfigurableSelection();
+        $this->assertNotNull($selection);
+        $this->assertSame('smart-order-configurable', $selection->getParentProduct()->getSku());
+        $this->assertNotEmpty($selection->getSuperAttribute());
+        $this->assertSame('smart-order-configurable', $result->getDisplayProduct()->getSku());
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'variant-disabled-parent', 'price' => 25],
+        'child'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Attribute::class,
+        ['options' => ['Blue', 'Red']],
+        'attribute'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Product::class,
+        [
+            'sku' => 'disabled-configurable-parent',
+            'name' => 'Disabled Configurable Parent',
+            'status' => \Magento\Catalog\Model\Product\Attribute\Source\Status::STATUS_DISABLED,
+            '_options' => ['$attribute$'],
+            '_links' => ['$child$'],
+        ],
+        'configurable'
+    )]
+    public function testDoesNotAttachConfigurableSelectionWhenParentIsDisabled(): void
+    {
+        // The variant SKU itself is enabled and matches directly; only its configurable parent is
+        // disabled. CartFiller adds through the parent whenever a selection is attached, and Magento's
+        // quote rejects a disabled parent as not salable, so the match must fall back to the plain
+        // variant instead of presenting a configurable selection that could never actually be added.
+        $result = $this->productMatcher->match(
+            $this->lineItem(['sku' => 'variant-disabled-parent', 'quantity' => 1])
+        );
+
+        $this->assertTrue($result->isMatched());
+        $this->assertFalse($result->isConfigurable());
+        $this->assertSame('variant-disabled-parent', $result->getProduct()->getSku());
+        $this->assertNull($result->getConfigurableSelection());
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'variant-blue', 'price' => 25],
+        'child'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Attribute::class,
+        ['options' => ['Blue', 'Red']],
+        'attribute'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Product::class,
+        ['sku' => 'variant-configurable', 'name' => 'Variant Configurable', '_options' => ['$attribute$'], '_links' => ['$child$']],
+        'configurable'
+    )]
+    public function testResolvesVariantWhenLineMatchesConfigurableParent(): void
+    {
+        // SKU is unknown (e.g. mis-read from the document) but carries the option token "Blue";
+        // the name matches the configurable parent.
+        $result = $this->productMatcher->match(
+            $this->lineItem(['sku' => 'variant-blue-typo', 'name' => 'Variant Configurable'])
+        );
+
+        $this->assertTrue($result->isMatched());
+        $this->assertTrue($result->isConfigurable());
+        $this->assertSame('variant-blue', $result->getProduct()->getSku());
+        $this->assertSame('variant-configurable', $result->getConfigurableSelection()->getParentProduct()->getSku());
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'variant-dark-blue', 'price' => 25],
+        'child'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Attribute::class,
+        ['options' => ['Dark Blue', 'Red']],
+        'attribute'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Product::class,
+        [
+            'sku' => 'multiword-configurable',
+            'name' => 'Multiword Configurable',
+            '_options' => ['$attribute$'],
+            '_links' => ['$child$'],
+        ],
+        'configurable'
+    )]
+    public function testResolvesVariantWithMultiWordOptionLabel(): void
+    {
+        // The hint tokenizes into individual words ("dark", "blue"), so the resolver must
+        // match the option label as a phrase, not by looking for "dark blue" as one token.
+        $result = $this->productMatcher->match(
+            $this->lineItem(['sku' => 'variant-dark-blue-typo', 'name' => 'Multiword Configurable'])
+        );
+
+        $this->assertTrue($result->isMatched());
+        $this->assertTrue($result->isConfigurable());
+        $this->assertSame('variant-dark-blue', $result->getProduct()->getSku());
+        $this->assertSame('multiword-configurable', $result->getConfigurableSelection()->getParentProduct()->getSku());
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'variant-blue', 'price' => 25],
+        'child'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Attribute::class,
+        ['options' => ['Blue', 'Red']],
+        'attribute'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Product::class,
+        ['sku' => 'variant-configurable', 'name' => 'Variant Configurable', '_options' => ['$attribute$'], '_links' => ['$child$']],
+        'configurable'
+    )]
+    public function testConfigurableParentStaysUnmatchedWhenNoOptionResolvable(): void
+    {
+        $result = $this->productMatcher->match(
+            $this->lineItem(['sku' => 'unknown', 'name' => 'Variant Configurable'])
+        );
+
+        $this->assertFalse($result->isMatched());
+        $this->assertNull($result->getProduct());
+    }
+
+    protected function lineItem(array $data): \MageSuite\SmartCart\Model\Data\LineItem
+    {
+        return $this->lineItemFactory->create(['data' => $data]);
+    }
+}
