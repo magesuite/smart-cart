@@ -70,7 +70,7 @@ $viewModel = $block->getData('view_model');
                    class="smart-cart-modal__camera-input"
                    id="smart-cart-camera"
                    data-role="camera"
-                   accept="image/*"
+                   accept="<?= $escaper->escapeHtmlAttr($viewModel->getCameraAcceptAttribute()) ?>"
                    capture="environment"/>
         </div>
         <?php endif; ?>

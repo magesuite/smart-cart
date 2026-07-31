@@ -178,9 +178,9 @@ define([
                 renderUnmatched(response.unmatched);
                 showStep('results');
                 updateAddState();
-            }).fail(function () {
+            }).fail(function (jqXHR) {
                 showStep('upload');
-                showError($t('Upload failed. Please try again.'));
+                showError(resultsRenderer.getAjaxErrorMessage(jqXHR, $t('Upload failed. Please try again.')));
             });
         }
 

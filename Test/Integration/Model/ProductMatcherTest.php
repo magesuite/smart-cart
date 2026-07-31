@@ -282,6 +282,29 @@ class ProductMatcherTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($result->getProduct());
     }
 
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'decoy-product', 'name' => '1005 Organic Cotton Blend'],
+        'decoy'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'percent-cotton-shirt', 'name' => '100% Cotton T-Shirt'],
+        'product'
+    )]
+    public function testEscapesLikeWildcardsInExtractedName(): void
+    {
+        // Unescaped, "100% Cotton" as a LIKE pattern reads as "100" + wildcard + " Cotton" + wildcard,
+        // which also matches the unrelated decoy ("1005 Organic Cotton Blend"). The decoy is created
+        // first (lower id) so an unescaped, unordered query would surface it ahead of the real match.
+        $result = $this->productMatcher->match(
+            $this->lineItem(['sku' => 'does-not-exist', 'name' => '100% Cotton T-Shirt'])
+        );
+
+        $this->assertTrue($result->isMatched());
+        $this->assertSame('percent-cotton-shirt', $result->getProduct()->getSku());
+    }
+
     protected function lineItem(array $data): \MageSuite\SmartCart\Model\Data\LineItem
     {
         return $this->lineItemFactory->create(['data' => $data]);

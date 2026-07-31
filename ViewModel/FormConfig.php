@@ -6,7 +6,12 @@ namespace MageSuite\SmartCart\ViewModel;
 
 class FormConfig implements \Magento\Framework\View\Element\Block\ArgumentInterface
 {
-    protected const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+    /**
+     * Extensions a phone camera realistically produces (JPEG, occasionally transcoded from HEIC
+     * by the browser). Used to gate camera capture on formats the server will actually accept,
+     * rather than any configured image type.
+     */
+    protected const CAMERA_CAPTURE_EXTENSIONS = ['jpg', 'jpeg'];
 
     public function __construct(
         protected \Magento\Framework\Data\Form\FormKey $formKey,
@@ -60,12 +65,35 @@ class FormConfig implements \Magento\Framework\View\Element\Block\ArgumentInterf
     }
 
     /**
-     * Whether the admin-configured allowed extensions include at least one image type,
-     * so a "take a photo" camera capture control makes sense to offer.
+     * Whether the admin-configured allowed extensions include a format a phone camera can
+     * realistically produce, so offering "take a photo" wouldn't hand the server a file type
+     * it will then reject (e.g. only "png" allowed, but the camera always captures JPEG).
      */
     public function isCameraCaptureSupported(): bool
     {
-        return (bool) array_intersect(self::IMAGE_EXTENSIONS, $this->configuration->getAllowedExtensions());
+        return (bool) $this->getCameraAcceptExtensions();
+    }
+
+    /**
+     * HTML accept attribute value for the camera input, restricted to the configured extensions
+     * a camera capture can actually satisfy, e.g. ".jpg,.jpeg".
+     */
+    public function getCameraAcceptAttribute(): string
+    {
+        $extensions = array_map(
+            static fn (string $extension): string => '.' . $extension,
+            $this->getCameraAcceptExtensions()
+        );
+
+        return implode(',', $extensions);
+    }
+
+    /**
+     * @return string[]
+     */
+    protected function getCameraAcceptExtensions(): array
+    {
+        return array_intersect(self::CAMERA_CAPTURE_EXTENSIONS, $this->configuration->getAllowedExtensions());
     }
 
     public function getButtonIconHtml(): string

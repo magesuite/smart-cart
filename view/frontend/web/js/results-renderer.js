@@ -83,6 +83,19 @@ define([
 
                 return !Number.isInteger(qty) || qty < 1;
             });
+        },
+
+        /**
+         * On HTTP 429 (rate/concurrency limit exceeded) the extract controller returns an
+         * actionable message explaining when to retry; surface that instead of a generic
+         * failure message so shoppers aren't told to just try again immediately.
+         */
+        getAjaxErrorMessage: function (jqXHR, fallbackMessage) {
+            if (jqXHR && jqXHR.status === 429 && jqXHR.responseJSON && jqXHR.responseJSON.message) {
+                return jqXHR.responseJSON.message;
+            }
+
+            return fallbackMessage;
         }
     };
 });

@@ -127,6 +127,8 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
 
     protected function findProductIdByTerm(string $term): ?int
     {
+        $likeTerm = '%' . $this->escapeLikeWildcards($term) . '%';
+
         $collection = $this->productCollectionFactory->create();
         $collection->addAttributeToFilter(
             'status',
@@ -137,14 +139,25 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
             ['neq' => \Magento\Catalog\Model\Product\Visibility::VISIBILITY_NOT_VISIBLE]
         );
         $collection->addAttributeToFilter([
-            ['attribute' => 'name', 'like' => '%' . $term . '%'],
-            ['attribute' => 'sku', 'like' => '%' . $term . '%'],
+            ['attribute' => 'name', 'like' => $likeTerm],
+            ['attribute' => 'sku', 'like' => $likeTerm],
         ]);
         $collection->setPageSize(1);
 
         $productId = (int) $collection->getFirstItem()->getId();
 
         return $productId > 0 ? $productId : null;
+    }
+
+    /**
+     * Escapes MySQL LIKE metacharacters (%, _ and the backslash escape character itself) so an
+     * extracted name such as "100% Cotton" is matched literally instead of expanding into wildcards.
+     */
+    protected function escapeLikeWildcards(string $term): string
+    {
+        // Escape existing backslashes first, so the wildcard-escaping backslashes
+        // added below are never themselves re-escaped by a later replacement.
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term);
     }
 
     protected function isEnabledAndSalable(\Magento\Catalog\Api\Data\ProductInterface $product): bool

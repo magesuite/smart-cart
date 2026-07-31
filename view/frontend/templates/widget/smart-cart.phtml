@@ -62,7 +62,7 @@ $uid = 'smart-cart-' . uniqid();
                        class="smart-cart-modal__camera-input"
                        id="<?= $escaper->escapeHtmlAttr($uid) ?>-camera"
                        data-role="camera"
-                       accept="image/*"
+                       accept="<?= $escaper->escapeHtmlAttr($formConfig->getCameraAcceptAttribute()) ?>"
                        capture="environment"/>
             </div>
             <?php endif; ?>
