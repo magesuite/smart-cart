@@ -176,6 +176,73 @@ class ProductMatcherConfigurableTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($result->getProduct());
     }
 
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'variant-parent-required-option', 'price' => 25],
+        'child'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Attribute::class,
+        as: 'attribute'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Product::class,
+        [
+            'sku' => 'configurable-with-required-option',
+            'name' => 'Configurable With Required Option',
+            '_options' => ['$attribute$'],
+            '_links' => ['$child$'],
+            'options' => [
+                [
+                    'type' => \Magento\Catalog\Api\Data\ProductCustomOptionInterface::OPTION_TYPE_FIELD,
+                    'title' => 'Engraving',
+                    'is_require' => true,
+                ],
+            ],
+        ],
+        'configurable'
+    )]
+    public function testConfigurableParentWithRequiredCustomOptionStaysUnmatched(): void
+    {
+        // The parent itself demands a required custom option this flow never collects; CartFiller only
+        // submits qty and super_attribute, so accepting the match would present a product Magento rejects.
+        $result = $this->productMatcher->match($this->lineItem(['sku' => 'configurable-with-required-option']));
+
+        $this->assertFalse($result->isMatched());
+        $this->assertNull($result->getProduct());
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        [
+            'sku' => 'variant-blue-oos',
+            'price' => 25,
+            'extension_attributes' => ['stock_item' => ['is_in_stock' => false]],
+        ],
+        'child'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Attribute::class,
+        ['options' => ['Blue', 'Red']],
+        'attribute'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Product::class,
+        ['sku' => 'oos-variant-configurable', 'name' => 'Oos Variant Configurable', '_options' => ['$attribute$'], '_links' => ['$child$']],
+        'configurable'
+    )]
+    public function testConfigurableParentStaysUnmatchedWhenResolvedVariantIsOutOfStock(): void
+    {
+        // The hint resolves to the "Blue" child, but that child is out of stock; the review UI must not
+        // present a variant Magento's own salability check would reject when the shopper tries to add it.
+        $result = $this->productMatcher->match(
+            $this->lineItem(['sku' => 'variant-blue-oos-typo', 'name' => 'Oos Variant Configurable'])
+        );
+
+        $this->assertFalse($result->isMatched());
+        $this->assertNull($result->getProduct());
+    }
+
     protected function lineItem(array $data): \MageSuite\SmartCart\Model\Data\LineItem
     {
         return $this->lineItemFactory->create(['data' => $data]);

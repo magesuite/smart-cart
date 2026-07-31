@@ -41,7 +41,7 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         if ($product !== null) {
             $configurableSelection = $this->configurableResolver->resolve($product, $this->getCurrentStoreId());
 
-            if ($configurableSelection !== null && $this->isEnabledAndSalable($configurableSelection->getParentProduct())) {
+            if ($configurableSelection !== null && $this->isAcceptableConfigurableParent($configurableSelection->getParentProduct())) {
                 $data['configurable_selection'] = $configurableSelection;
             }
         }
@@ -64,13 +64,15 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
             return null;
         }
 
-        return empty($this->customOptionRepository->getProductOptions($product, true)) ? $product : null;
+        return $this->hasNoRequiredCustomOptions($product) ? $product : null;
     }
 
     /**
      * A line that matched a configurable parent (by name, or a mis-read SKU) carries no chosen options,
      * so it is resolved to the concrete variant using the option tokens on the document. When the variant
-     * cannot be resolved the line stays unmatched instead of being added without options.
+     * cannot be resolved, or the parent itself cannot be added as matched (required custom options), or the
+     * resolved variant is disabled/out-of-stock/off-website, the line stays unmatched instead of being
+     * added without options or presenting a product the cart would reject.
      */
     protected function resolveConfigurableParentToVariant(
         ?\Magento\Catalog\Api\Data\ProductInterface $product,
@@ -84,9 +86,18 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
             return $product;
         }
 
-        $hint = trim(($lineItem->getSku() ?? '') . ' ' . ($lineItem->getName() ?? ''));
+        if (!$this->hasNoRequiredCustomOptions($product)) {
+            return null;
+        }
 
-        return $this->configurableResolver->findVariantByHint($product, $hint, $this->getCurrentStoreId());
+        $hint = trim(($lineItem->getSku() ?? '') . ' ' . ($lineItem->getName() ?? ''));
+        $variant = $this->configurableResolver->findVariantByHint($product, $hint, $this->getCurrentStoreId());
+
+        if ($variant === null) {
+            return null;
+        }
+
+        return $this->isAddable($variant) ? $variant : null;
     }
 
     protected function matchBySku(?string $sku): ?\Magento\Catalog\Api\Data\ProductInterface
@@ -101,7 +112,7 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
             return null;
         }
 
-        return $this->isEnabledAndSalable($product) ? $product : null;
+        return $this->isAddable($product) ? $product : null;
     }
 
     protected function matchByName(?string $name): ?\Magento\Catalog\Api\Data\ProductInterface
@@ -122,7 +133,7 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
             return null;
         }
 
-        return $this->isEnabledAndSalable($product) ? $product : null;
+        return $this->isAddable($product) ? $product : null;
     }
 
     protected function findProductIdByTerm(string $term): ?int
@@ -130,6 +141,7 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         $likeTerm = '%' . $this->escapeLikeWildcards($term) . '%';
 
         $collection = $this->productCollectionFactory->create();
+        $collection->addWebsiteFilter($this->getCurrentWebsiteId());
         $collection->addAttributeToFilter(
             'status',
             \Magento\Catalog\Model\Product\Attribute\Source\Status::STATUS_ENABLED
@@ -160,6 +172,46 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term);
     }
 
+    /**
+     * A product is only addable to this shopper's cart when it is assigned to the current website
+     * in addition to being enabled and salable — website assignment is not enforced by the repository
+     * lookups nor by isSalable(), so a product living only on another website would otherwise slip through.
+     */
+    protected function isAddable(\Magento\Catalog\Api\Data\ProductInterface $product): bool
+    {
+        if (!$this->isAssignedToCurrentWebsite($product)) {
+            return false;
+        }
+
+        return $this->isEnabledAndSalable($product);
+    }
+
+    /**
+     * A configurable parent can only be attached as a selection when it is itself addable and does not
+     * carry required custom options this flow never collected — CartFiller submits only qty and
+     * super_attribute for a configurable selection, so any other requirement would make Magento reject it.
+     */
+    protected function isAcceptableConfigurableParent(\Magento\Catalog\Api\Data\ProductInterface $parent): bool
+    {
+        if (!$this->isAddable($parent)) {
+            return false;
+        }
+
+        return $this->hasNoRequiredCustomOptions($parent);
+    }
+
+    protected function isAssignedToCurrentWebsite(\Magento\Catalog\Api\Data\ProductInterface $product): bool
+    {
+        $websiteIds = array_map('intval', $product->getWebsiteIds());
+
+        return in_array($this->getCurrentWebsiteId(), $websiteIds, true);
+    }
+
+    protected function hasNoRequiredCustomOptions(\Magento\Catalog\Api\Data\ProductInterface $product): bool
+    {
+        return empty($this->customOptionRepository->getProductOptions($product, true));
+    }
+
     protected function isEnabledAndSalable(\Magento\Catalog\Api\Data\ProductInterface $product): bool
     {
         if ((int) $product->getStatus() !== \Magento\Catalog\Model\Product\Attribute\Source\Status::STATUS_ENABLED) {
@@ -172,5 +224,10 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
     protected function getCurrentStoreId(): int
     {
         return (int) $this->storeManager->getStore()->getId();
+    }
+
+    protected function getCurrentWebsiteId(): int
+    {
+        return (int) $this->storeManager->getStore()->getWebsiteId();
     }
 }

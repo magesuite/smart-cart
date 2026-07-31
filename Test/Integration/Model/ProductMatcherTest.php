@@ -151,6 +151,39 @@ class ProductMatcherTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('percent-cotton-shirt', $result->getProduct()->getSku());
     }
 
+    #[\Magento\TestFramework\Fixture\DataFixture(\Magento\Store\Test\Fixture\Website::class, as: 'secondWebsite')]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Store\Test\Fixture\Group::class,
+        ['website_id' => '$secondWebsite.id$'],
+        'secondGroup'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Store\Test\Fixture\Store::class,
+        ['store_group_id' => '$secondGroup.id$'],
+        'secondStore'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        [
+            'sku' => 'other-website-product',
+            'name' => 'Other Website Product',
+            'extension_attributes' => ['website_ids' => ['$secondWebsite.id$']],
+        ],
+        'product'
+    )]
+    public function testRejectsProductAssignedToOtherWebsiteOnly(): void
+    {
+        // The product is assigned only to "secondWebsite", never to the default store's website,
+        // so neither the SKU nor the name lookup path may present it while matching runs on the default store.
+        $bySku = $this->productMatcher->match($this->lineItem(['sku' => 'other-website-product']));
+        $byName = $this->productMatcher->match(
+            $this->lineItem(['sku' => 'does-not-exist', 'name' => 'Other Website Product'])
+        );
+
+        $this->assertFalse($bySku->isMatched());
+        $this->assertFalse($byName->isMatched());
+    }
+
     protected function lineItem(array $data): \MageSuite\SmartCart\Model\Data\LineItem
     {
         return $this->lineItemFactory->create(['data' => $data]);
