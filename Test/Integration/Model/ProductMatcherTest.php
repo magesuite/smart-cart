@@ -225,6 +225,63 @@ class ProductMatcherTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($result->getConfigurableSelection());
     }
 
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Bundle\Test\Fixture\Product::class,
+        ['sku' => 'unsupported-bundle', 'name' => 'Unsupported Bundle'],
+        'product'
+    )]
+    public function testRejectsBundleProductAsUnsupportedType(): void
+    {
+        // The cart layer needs bundle option selections this flow never collects, so a
+        // directly-matched bundle product must stay unmatched rather than fail on add.
+        $result = $this->productMatcher->match($this->lineItem(['sku' => 'unsupported-bundle']));
+
+        $this->assertFalse($result->isMatched());
+        $this->assertNull($result->getProduct());
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        [
+            'sku' => 'requires-custom-option',
+            'name' => 'Requires Custom Option',
+            'options' => [
+                [
+                    'type' => \Magento\Catalog\Api\Data\ProductCustomOptionInterface::OPTION_TYPE_FIELD,
+                    'title' => 'Personalization',
+                    'is_require' => true,
+                ],
+            ],
+        ],
+        'product'
+    )]
+    public function testRejectsProductWithRequiredCustomOption(): void
+    {
+        // Magento's quote requires a value for every required custom option; this flow never
+        // asks the shopper for one, so such a product must stay unmatched rather than fail on add.
+        $result = $this->productMatcher->match($this->lineItem(['sku' => 'requires-custom-option']));
+
+        $this->assertFalse($result->isMatched());
+        $this->assertNull($result->getProduct());
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        [
+            'sku' => 'out-of-stock-product',
+            'name' => 'Out Of Stock Product',
+            'extension_attributes' => ['stock_item' => ['is_in_stock' => false]],
+        ],
+        'product'
+    )]
+    public function testRejectsOutOfStockProduct(): void
+    {
+        $result = $this->productMatcher->match($this->lineItem(['sku' => 'out-of-stock-product']));
+
+        $this->assertFalse($result->isMatched());
+        $this->assertNull($result->getProduct());
+    }
+
     protected function lineItem(array $data): \MageSuite\SmartCart\Model\Data\LineItem
     {
         return $this->lineItemFactory->create(['data' => $data]);

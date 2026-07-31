@@ -6,12 +6,24 @@ namespace MageSuite\SmartCart\Model;
 
 class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
 {
+    /**
+     * Product types this flow can add to cart: a plain buy request carrying only qty and,
+     * for a resolved configurable variant, super_attribute. Bundle, downloadable and grouped
+     * products need selections (bundle options, links, per-child quantities) this flow never
+     * collects, so matching them would let the review UI present something the cart cannot add.
+     */
+    protected const SUPPORTED_PRODUCT_TYPES = [
+        \Magento\Catalog\Model\Product\Type::TYPE_SIMPLE,
+        \Magento\Catalog\Model\Product\Type::TYPE_VIRTUAL,
+    ];
+
     public function __construct(
         protected \Magento\Catalog\Api\ProductRepositoryInterface $productRepository,
         protected \Magento\Catalog\Model\ResourceModel\Product\CollectionFactory $productCollectionFactory,
         protected \MageSuite\SmartCart\Model\Data\MatchResultFactory $matchResultFactory,
         protected \Magento\Store\Model\StoreManagerInterface $storeManager,
-        protected \MageSuite\SmartCart\Model\Configurable\ConfigurableResolver $configurableResolver
+        protected \MageSuite\SmartCart\Model\Configurable\ConfigurableResolver $configurableResolver,
+        protected \Magento\Catalog\Api\ProductCustomOptionRepositoryInterface $customOptionRepository
     ) {
     }
 
@@ -19,6 +31,7 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
     {
         $product = $this->matchBySku($lineItem->getSku()) ?? $this->matchByName($lineItem->getName());
         $product = $this->resolveConfigurableParentToVariant($product, $lineItem);
+        $product = $this->rejectUnsupportedProduct($product);
 
         $data = [
             'line_item' => $lineItem,
@@ -28,12 +41,30 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         if ($product !== null) {
             $configurableSelection = $this->configurableResolver->resolve($product, $this->getCurrentStoreId());
 
-            if ($configurableSelection !== null && $this->isPurchasable($configurableSelection->getParentProduct())) {
+            if ($configurableSelection !== null && $this->isEnabledAndSalable($configurableSelection->getParentProduct())) {
                 $data['configurable_selection'] = $configurableSelection;
             }
         }
 
         return $this->matchResultFactory->create(['data' => $data]);
+    }
+
+    /**
+     * Rejects a product this flow cannot correctly add to cart: an unsupported type, or one
+     * with required custom options whose values were never collected from the shopper.
+     */
+    protected function rejectUnsupportedProduct(
+        ?\Magento\Catalog\Api\Data\ProductInterface $product
+    ): ?\Magento\Catalog\Api\Data\ProductInterface {
+        if ($product === null) {
+            return null;
+        }
+
+        if (!in_array($product->getTypeId(), self::SUPPORTED_PRODUCT_TYPES, true)) {
+            return null;
+        }
+
+        return empty($this->customOptionRepository->getProductOptions($product, true)) ? $product : null;
     }
 
     /**
@@ -70,7 +101,7 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
             return null;
         }
 
-        return $this->isPurchasable($product) ? $product : null;
+        return $this->isEnabledAndSalable($product) ? $product : null;
     }
 
     protected function matchByName(?string $name): ?\Magento\Catalog\Api\Data\ProductInterface
@@ -91,7 +122,7 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
             return null;
         }
 
-        return $this->isPurchasable($product) ? $product : null;
+        return $this->isEnabledAndSalable($product) ? $product : null;
     }
 
     protected function findProductIdByTerm(string $term): ?int
@@ -116,9 +147,13 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         return $productId > 0 ? $productId : null;
     }
 
-    protected function isPurchasable(\Magento\Catalog\Api\Data\ProductInterface $product): bool
+    protected function isEnabledAndSalable(\Magento\Catalog\Api\Data\ProductInterface $product): bool
     {
-        return (int) $product->getStatus() === \Magento\Catalog\Model\Product\Attribute\Source\Status::STATUS_ENABLED;
+        if ((int) $product->getStatus() !== \Magento\Catalog\Model\Product\Attribute\Source\Status::STATUS_ENABLED) {
+            return false;
+        }
+
+        return $product->isSalable();
     }
 
     protected function getCurrentStoreId(): int
