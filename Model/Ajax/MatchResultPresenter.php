@@ -10,7 +10,8 @@ class MatchResultPresenter
 
     public function __construct(
         protected \Magento\Catalog\Helper\Image $imageHelper,
-        protected \Magento\Framework\Pricing\PriceCurrencyInterface $priceCurrency
+        protected \Magento\Framework\Pricing\PriceCurrencyInterface $priceCurrency,
+        protected \Magento\CatalogInventory\Api\StockRegistryInterface $stockRegistry
     ) {
     }
 
@@ -55,6 +56,7 @@ class MatchResultPresenter
             'type' => $configurableSelection !== null ? 'configurable' : 'simple',
             'options' => $configurableSelection !== null ? $configurableSelection->getOptions() : [],
             'qty' => $matchResult->getQuantity(),
+            'is_qty_decimal' => $this->isQtyDecimal($product),
             'price' => $price,
             'price_formatted' => $this->priceCurrency->format($price, false),
             'image' => $this->getImageUrl($product),
@@ -68,5 +70,10 @@ class MatchResultPresenter
         } catch (\Throwable $exception) {
             return '';
         }
+    }
+
+    protected function isQtyDecimal(\Magento\Catalog\Api\Data\ProductInterface $product): bool
+    {
+        return (bool) $this->stockRegistry->getStockItem($product->getId())->getIsQtyDecimal();
     }
 }

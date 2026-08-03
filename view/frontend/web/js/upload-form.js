@@ -220,7 +220,7 @@ define([
             }
 
             if (resultsRenderer.hasInvalidQuantity(items)) {
-                showError($t('Please enter a valid quantity (a whole number of 1 or more) for each selected product.'));
+                showError($t('Please enter a valid quantity greater than 0 for each selected product.'));
                 return;
             }
 

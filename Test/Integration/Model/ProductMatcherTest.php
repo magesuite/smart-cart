@@ -184,6 +184,34 @@ class ProductMatcherTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($byName->isMatched());
     }
 
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        [
+            'sku' => 'unavailable-exact-sku',
+            'name' => 'Unavailable Product',
+            'url_key' => 'unavailable-exact-sku',
+            'extension_attributes' => ['stock_item' => ['is_in_stock' => false]],
+        ],
+        'unavailable'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'unrelated-product', 'name' => 'Unavailable Product', 'url_key' => 'unrelated-product'],
+        'decoy'
+    )]
+    public function testDoesNotFallBackToNameWhenExactSkuIsUnavailable(): void
+    {
+        // Line item resolves to 'unavailable-exact-sku' by exact SKU, but that product is out of
+        // stock. A decoy product with the same name exists; falling back to it would present the
+        // wrong product on the review screen instead of correctly marking the SKU unavailable.
+        $result = $this->productMatcher->match(
+            $this->lineItem(['sku' => 'unavailable-exact-sku', 'name' => 'Unavailable Product'])
+        );
+
+        $this->assertFalse($result->isMatched());
+        $this->assertNull($result->getProduct());
+    }
+
     protected function lineItem(array $data): \MageSuite\SmartCart\Model\Data\LineItem
     {
         return $this->lineItemFactory->create(['data' => $data]);

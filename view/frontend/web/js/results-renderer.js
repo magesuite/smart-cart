@@ -15,8 +15,10 @@ define([
                 $select = $('<input type="checkbox" checked>')
                     .addClass('smart-cart-modal__select').attr('data-role', 'select'),
                 $thumb = $('<div>').addClass('smart-cart-modal__thumb'),
-                $qty = $('<input type="number" min="1" step="1">')
-                    .addClass('smart-cart-modal__qty').attr('data-role', 'qty').val(item.qty);
+                $qty = $('<input type="number">')
+                    .attr(item.is_qty_decimal ? { min: '0.0001', step: 'any' } : { min: '1', step: '1' })
+                    .attr('data-role', 'qty').attr('data-is-qty-decimal', !!item.is_qty_decimal)
+                    .addClass('smart-cart-modal__qty').val(item.qty);
 
             if (item.image) {
                 $('<img>').attr({ src: item.image, alt: item.name, loading: 'lazy' }).appendTo($thumb);
@@ -70,7 +72,8 @@ define([
 
                 items.push({
                     sku: $row.attr('data-sku'),
-                    qty: $row.find('[data-role="qty"]').val()
+                    qty: $row.find('[data-role="qty"]').val(),
+                    is_qty_decimal: $row.find('[data-role="qty"]').attr('data-is-qty-decimal') === 'true'
                 });
             });
 
@@ -81,7 +84,11 @@ define([
             return items.some(function (item) {
                 var qty = Number(item.qty);
 
-                return !Number.isInteger(qty) || qty < 1;
+                if (isNaN(qty) || qty <= 0) {
+                    return true;
+                }
+
+                return !item.is_qty_decimal && !Number.isInteger(qty);
             });
         },
 

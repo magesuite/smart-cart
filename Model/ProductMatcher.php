@@ -29,7 +29,7 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
 
     public function match(\MageSuite\SmartCart\Model\Data\LineItem $lineItem): \MageSuite\SmartCart\Model\Data\MatchResult
     {
-        $product = $this->matchBySku($lineItem->getSku()) ?? $this->matchByName($lineItem->getName());
+        $product = $this->matchByIdentifiers($lineItem);
         $product = $this->resolveConfigurableParentToVariant($product, $lineItem);
         $product = $this->rejectUnsupportedProduct($product);
 
@@ -100,19 +100,35 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         return $this->isAddable($variant) ? $variant : null;
     }
 
-    protected function matchBySku(?string $sku): ?\Magento\Catalog\Api\Data\ProductInterface
+    /**
+     * A name-based fallback is only appropriate when the supplied SKU does not exist at all —
+     * once an exact SKU is found, it must not be swapped for a differently-named product just
+     * because it is disabled, out of stock or assigned to another website.
+     */
+    protected function matchByIdentifiers(\MageSuite\SmartCart\Model\Data\LineItem $lineItem): ?\Magento\Catalog\Api\Data\ProductInterface
     {
+        $sku = $lineItem->getSku();
+
         if ($sku === null) {
-            return null;
+            return $this->matchByName($lineItem->getName());
         }
 
-        try {
-            $product = $this->productRepository->get($sku, false, $this->getCurrentStoreId());
-        } catch (\Magento\Framework\Exception\NoSuchEntityException $exception) {
-            return null;
+        $product = $this->findProductBySku($sku);
+
+        if ($product === null) {
+            return $this->matchByName($lineItem->getName());
         }
 
         return $this->isAddable($product) ? $product : null;
+    }
+
+    protected function findProductBySku(string $sku): ?\Magento\Catalog\Api\Data\ProductInterface
+    {
+        try {
+            return $this->productRepository->get($sku, false, $this->getCurrentStoreId());
+        } catch (\Magento\Framework\Exception\NoSuchEntityException $exception) {
+            return null;
+        }
     }
 
     protected function matchByName(?string $name): ?\Magento\Catalog\Api\Data\ProductInterface

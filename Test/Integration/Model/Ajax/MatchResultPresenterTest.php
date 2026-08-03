@@ -46,9 +46,30 @@ class MatchResultPresenterTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('simple', $item['type']);
         $this->assertSame([], $item['options']);
         $this->assertSame(3.0, $item['qty']);
+        $this->assertFalse($item['is_qty_decimal']);
         $this->assertSame(20.0, $item['price']);
         $this->assertNotSame('', $item['price_formatted']);
         $this->assertIsString($item['image']);
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        [
+            'sku' => 'smart-order-decimal-qty',
+            'name' => 'Smart Cart Decimal Qty',
+            'extension_attributes' => ['stock_item' => ['is_qty_decimal' => true]],
+        ],
+        'product'
+    )]
+    public function testFlagsDecimalQuantityProduct(): void
+    {
+        $matched = $this->productMatcher->match(
+            $this->lineItemFactory->create(['data' => ['sku' => 'smart-order-decimal-qty', 'quantity' => 1.5]])
+        );
+
+        $payload = $this->presenter->present([$matched]);
+
+        $this->assertTrue($payload['items'][0]['is_qty_decimal']);
     }
 
     #[\Magento\TestFramework\Fixture\DataFixture(
