@@ -26,9 +26,6 @@ class MatchResult extends \Magento\Framework\DataObject
         return $this->getConfigurableSelection() !== null;
     }
 
-    /**
-     * Product to show in the review table: the configurable parent for a variant, otherwise the match itself.
-     */
     public function getDisplayProduct(): ?\Magento\Catalog\Api\Data\ProductInterface
     {
         $configurableSelection = $this->getConfigurableSelection();

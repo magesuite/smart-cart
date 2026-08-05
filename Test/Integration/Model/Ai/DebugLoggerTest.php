@@ -14,7 +14,6 @@ class DebugLoggerTest extends \PHPUnit\Framework\TestCase
     {
         $this->objectManager = \Magento\TestFramework\Helper\Bootstrap::getObjectManager();
 
-        // Magento\Framework\Logger\Handler\Base resolves the file against the BP constant, not DirectoryList.
         $this->logFile = BP . '/var/log/smartcart_ai.log';
 
         $this->removeLogFile();
@@ -32,7 +31,7 @@ class DebugLoggerTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    #[\Magento\TestFramework\Fixture\Config('smartcart/ai/debug', '1', 'store', 'default')]
+    #[\Magento\TestFramework\Fixture\Config('smartcart/extraction/debug', '1', 'store', 'default')]
     public function testLogsRedactedRequestWhenDebugEnabled(): void
     {
         $this->assertTrue(
@@ -52,7 +51,7 @@ class DebugLoggerTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString($base64Image, $contents);
     }
 
-    #[\Magento\TestFramework\Fixture\Config('smartcart/ai/debug', '1', 'store', 'default')]
+    #[\Magento\TestFramework\Fixture\Config('smartcart/extraction/debug', '1', 'store', 'default')]
     public function testRedactsSmallImagePayloadRegardlessOfLength(): void
     {
         $debugLogger = $this->objectManager->create(\MageSuite\SmartCart\Model\Ai\DebugLogger::class);
@@ -66,7 +65,7 @@ class DebugLoggerTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString($smallBase64Image, $contents);
     }
 
-    #[\Magento\TestFramework\Fixture\Config('smartcart/ai/debug', '1', 'store', 'default')]
+    #[\Magento\TestFramework\Fixture\Config('smartcart/extraction/debug', '1', 'store', 'default')]
     public function testRedactsSmallAnthropicDataFieldRegardlessOfLength(): void
     {
         $debugLogger = $this->objectManager->create(\MageSuite\SmartCart\Model\Ai\DebugLogger::class);
@@ -82,7 +81,7 @@ class DebugLoggerTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString($smallBase64Document, $contents);
     }
 
-    #[\Magento\TestFramework\Fixture\Config('smartcart/ai/debug', '1', 'store', 'default')]
+    #[\Magento\TestFramework\Fixture\Config('smartcart/extraction/debug', '1', 'store', 'default')]
     public function testLogsResponseIncludingNonSuccessStatus(): void
     {
         $debugLogger = $this->objectManager->create(\MageSuite\SmartCart\Model\Ai\DebugLogger::class);

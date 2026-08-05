@@ -16,13 +16,6 @@ class RequestThrottle
     ) {
     }
 
-    /**
-     * Enforces a per-IP request rate limit and a store-wide concurrency cap, so anonymous
-     * visitors cannot exhaust AI provider budgets or PHP/rasterization workers by spamming
-     * requests from one source or by fanning out across many guest sessions at once.
-     *
-     * @throws ThrottleLimitExceededException
-     */
     public function acquire(): string
     {
         $this->assertRateLimitNotExceeded();

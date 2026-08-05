@@ -41,9 +41,6 @@ class FormConfig implements \Magento\Framework\View\Element\Block\ArgumentInterf
         return \MageSuite\SmartCart\Controller\Upload\Index::FILE_FIELD;
     }
 
-    /**
-     * HTML accept attribute value, e.g. ".pdf,.png,.jpg".
-     */
     public function getAcceptAttribute(): string
     {
         $extensions = array_map(
@@ -64,20 +61,11 @@ class FormConfig implements \Magento\Framework\View\Element\Block\ArgumentInterf
         return (int) round($this->configuration->getMaxFileSizeBytes() / 1024 / 1024);
     }
 
-    /**
-     * Whether the admin-configured allowed extensions include a format a phone camera can
-     * realistically produce, so offering "take a photo" wouldn't hand the server a file type
-     * it will then reject (e.g. only "png" allowed, but the camera always captures JPEG).
-     */
     public function isCameraCaptureSupported(): bool
     {
         return (bool) $this->getCameraAcceptExtensions();
     }
 
-    /**
-     * HTML accept attribute value for the camera input, restricted to the configured extensions
-     * a camera capture can actually satisfy, e.g. ".jpg,.jpeg".
-     */
     public function getCameraAcceptAttribute(): string
     {
         $extensions = array_map(
@@ -88,9 +76,6 @@ class FormConfig implements \Magento\Framework\View\Element\Block\ArgumentInterf
         return implode(',', $extensions);
     }
 
-    /**
-     * @return string[]
-     */
     protected function getCameraAcceptExtensions(): array
     {
         return array_intersect(self::CAMERA_CAPTURE_EXTENSIONS, $this->configuration->getAllowedExtensions());

@@ -12,11 +12,6 @@ class ThrottledSmartCartProcessor implements \MageSuite\SmartCart\Api\SmartCartP
     ) {
     }
 
-    /**
-     * Guards every entry point into AI extraction (AJAX and non-AJAX upload alike) behind a
-     * per-IP rate limit and a store-wide concurrency cap, regardless of how many distinct
-     * guest sessions a caller spreads requests across.
-     */
     public function process(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
         $slot = $this->requestThrottle->acquire();

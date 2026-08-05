@@ -16,83 +16,96 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
             </group>
-            <group id="ai" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
-                <label>AI Provider</label>
+            <group id="providers" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>AI Providers</label>
                 <field id="provider" translate="label comment" type="select" sortOrder="5" showInDefault="1" showInWebsite="0" showInStore="0">
-                    <label>Provider</label>
+                    <label>Active Provider</label>
                     <source_model>MageSuite\SmartCart\Model\Config\Source\AiProvider</source_model>
-                    <comment>Choose the cloud provider or your own self-hosted, Ollama-compatible model.</comment>
+                    <comment>Selects which of the provider groups below is used to process uploads. Only that provider's own group needs to be filled in.</comment>
                 </field>
-                <field id="api_key" translate="label comment" type="obscure" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
-                    <label>Anthropic API Key</label>
-                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
-                    <comment>Anthropic API key. Stored encrypted.</comment>
-                    <depends>
-                        <field id="provider">anthropic</field>
-                    </depends>
+                <group id="anthropic" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Anthropic Claude</label>
+                    <field id="api_key" translate="label comment" type="obscure" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                        <label>API Key</label>
+                        <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                        <comment>Stored encrypted.</comment>
+                    </field>
+                    <field id="model" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
+                        <label>Model</label>
+                        <comment>Vision/document-capable Claude model, e.g. claude-sonnet-5 or claude-opus-4-8.</comment>
+                    </field>
+                </group>
+                <group id="openrouter" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>OpenRouter</label>
+                    <field id="api_key" translate="label comment" type="obscure" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                        <label>API Key</label>
+                        <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                        <comment>Stored encrypted.</comment>
+                    </field>
+                    <field id="model" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
+                        <label>Model</label>
+                        <comment>Vision/document-capable model slug, e.g. anthropic/claude-sonnet-5 or google/gemini-2.5-flash. Verify the slug on openrouter.ai/models, as availability changes.</comment>
+                    </field>
+                </group>
+                <group id="openai" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>OpenAI</label>
+                    <field id="api_key" translate="label comment" type="obscure" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                        <label>API Key</label>
+                        <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                        <comment>Stored encrypted.</comment>
+                    </field>
+                    <field id="model" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
+                        <label>Model</label>
+                        <comment>Vision/document-capable model, e.g. gpt-4o. Verify the model name is current, as OpenAI retires older ones.</comment>
+                    </field>
+                </group>
+                <group id="local" translate="label" type="text" sortOrder="40" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Local / Self-hosted (Ollama-compatible)</label>
+                    <field id="endpoint" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                        <label>Endpoint</label>
+                        <comment>Base URL of the Ollama-compatible server, e.g. http://ollama:11434</comment>
+                    </field>
+                    <field id="model" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
+                        <label>Model</label>
+                        <comment>A document/OCR-capable vision model pulled on the server. Recommended: qwen2.5vl (reads small text such as SKUs well). Avoid llava: it downscales images to 336px and cannot read SKUs. Note: llama3.2-vision requires an Ollama build with mllama support.</comment>
+                    </field>
+                    <field id="num_ctx" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0">
+                        <label>Context Window (num_ctx)</label>
+                        <comment>Context size in tokens. High-resolution document images produce thousands of image tokens, so a small context (e.g. the 4096 default) rejects the request. 8192 fits a single page at 200 DPI; raise it for higher DPI or multi-page files.</comment>
+                        <validate>validate-digits</validate>
+                    </field>
+                    <field id="keep_alive" translate="label comment" type="text" sortOrder="40" showInDefault="1" showInWebsite="0" showInStore="0">
+                        <label>Model Keep-Alive</label>
+                        <comment>How long Ollama keeps the model loaded in memory after a request, e.g. 30m, 1h, or -1 to keep it loaded indefinitely. Prevents the multi-second model reload on each upload. Set to 0 to unload immediately.</comment>
+                    </field>
+                </group>
+            </group>
+            <group id="extraction" translate="label" type="text" sortOrder="25" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Extraction</label>
+                <field id="prompt" translate="label comment" type="textarea" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Extraction Prompt</label>
+                    <comment>The instructions sent to the AI model together with the uploaded document. Must keep asking for strict JSON matching {"items":[{"sku":..,"name":..,"quantity":..}]}, or line-item parsing will fail. Leave blank to use the built-in default.</comment>
                 </field>
-                <field id="model" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
-                    <label>Anthropic Model</label>
-                    <comment>Vision/document-capable Claude model, e.g. claude-sonnet-5 or claude-opus-4-8.</comment>
-                    <depends>
-                        <field id="provider">anthropic</field>
-                    </depends>
-                </field>
-                <field id="self_hosted_endpoint" translate="label comment" type="text" sortOrder="50" showInDefault="1" showInWebsite="0" showInStore="0">
-                    <label>Self-hosted Endpoint</label>
-                    <comment>Base URL of the Ollama-compatible server, e.g. http://ollama:11434</comment>
-                    <depends>
-                        <field id="provider">ollama</field>
-                    </depends>
-                </field>
-                <field id="self_hosted_model" translate="label comment" type="text" sortOrder="60" showInDefault="1" showInWebsite="0" showInStore="0">
-                    <label>Self-hosted Model</label>
-                    <comment>A document/OCR-capable vision model pulled on the server. Recommended: qwen2.5vl (reads small text such as SKUs well). Avoid llava: it downscales images to 336px and cannot read SKUs. Note: llama3.2-vision requires an Ollama build with mllama support.</comment>
-                    <depends>
-                        <field id="provider">ollama</field>
-                    </depends>
-                </field>
-                <field id="pdf_resolution" translate="label comment" type="text" sortOrder="70" showInDefault="1" showInWebsite="0" showInStore="0">
+                <field id="pdf_resolution" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>PDF Rasterization DPI</label>
-                    <comment>Self-hosted models read images, so PDFs are rasterized at this DPI (requires Ghostscript). Higher = clearer but slower.</comment>
+                    <comment>Local and OpenAI-compatible providers read images rather than PDF bytes, so PDFs are rasterized at this DPI (requires Ghostscript). Higher = clearer but slower. Not used by Anthropic, which reads PDFs directly.</comment>
                     <validate>validate-digits</validate>
-                    <depends>
-                        <field id="provider">ollama</field>
-                    </depends>
                 </field>
-                <field id="image_max_dimension" translate="label comment" type="text" sortOrder="72" showInDefault="1" showInWebsite="0" showInStore="0">
+                <field id="image_max_dimension" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>Max Image Dimension (px)</label>
-                    <comment>Uploaded images and rasterized PDF pages are downscaled so neither side exceeds this many pixels, preserving aspect ratio (never upscaled). Smaller images encode and process much faster on CPU with little to no OCR quality loss. Requires the PHP Imagick extension; falls back to the original size if unavailable.</comment>
+                    <comment>Uploaded images and rasterized PDF pages are downscaled so neither side exceeds this many pixels, preserving aspect ratio (never upscaled). Smaller images encode and process much faster with little to no OCR quality loss. Requires the PHP Imagick extension; falls back to the original size if unavailable. Not used by Anthropic, which reads PDFs directly.</comment>
                     <validate>validate-digits</validate>
-                    <depends>
-                        <field id="provider">ollama</field>
-                    </depends>
                 </field>
-                <field id="num_ctx" translate="label comment" type="text" sortOrder="75" showInDefault="1" showInWebsite="0" showInStore="0">
-                    <label>Context Window (num_ctx)</label>
-                    <comment>Ollama context size in tokens. High-resolution document images produce thousands of image tokens, so a small context (e.g. the 4096 default) rejects the request. 8192 fits a single page at 200 DPI; raise it for higher DPI or multi-page files.</comment>
-                    <validate>validate-digits</validate>
-                    <depends>
-                        <field id="provider">ollama</field>
-                    </depends>
-                </field>
-                <field id="keep_alive" translate="label comment" type="text" sortOrder="78" showInDefault="1" showInWebsite="0" showInStore="0">
-                    <label>Model Keep-Alive</label>
-                    <comment>How long Ollama keeps the model loaded in memory after a request, e.g. 30m, 1h, or -1 to keep it loaded indefinitely. Prevents the multi-second model reload on each upload. Set to 0 to unload immediately.</comment>
-                    <depends>
-                        <field id="provider">ollama</field>
-                    </depends>
-                </field>
-                <field id="max_tokens" translate="label" type="text" sortOrder="80" showInDefault="1" showInWebsite="0" showInStore="0">
+                <field id="max_tokens" translate="label" type="text" sortOrder="40" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>Max Response Tokens</label>
                     <validate>validate-digits</validate>
                 </field>
-                <field id="timeout" translate="label comment" type="text" sortOrder="90" showInDefault="1" showInWebsite="0" showInStore="0">
+                <field id="timeout" translate="label comment" type="text" sortOrder="50" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>Request Timeout (seconds)</label>
                     <comment>Self-hosted models on CPU can be slow; allow a generous timeout.</comment>
                     <validate>validate-digits</validate>
                 </field>
-                <field id="debug" translate="label comment" type="select" sortOrder="100" showInDefault="1" showInWebsite="0" showInStore="0">
+                <field id="debug" translate="label comment" type="select" sortOrder="60" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>Debug Logging</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                     <comment>When enabled, the request sent to the AI and its raw response are logged to var/log/smartcart_ai.log, including non-200 responses. Base64 images are omitted.</comment>

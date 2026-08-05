@@ -15,12 +15,6 @@ class MatchResultPresenter
     ) {
     }
 
-    /**
-     * Converts match results into a payload for the review table.
-     *
-     * @param \MageSuite\SmartCart\Model\Data\MatchResult[] $matchResults
-     * @return array{items: array<int, array<string, int|string|float|array>>, unmatched: string[]}
-     */
     public function present(array $matchResults): array
     {
         $items = [];
@@ -39,9 +33,6 @@ class MatchResultPresenter
         return ['items' => $items, 'unmatched' => $unmatched];
     }
 
-    /**
-     * @return array<string, int|string|float|array>
-     */
     protected function presentItem(\MageSuite\SmartCart\Model\Data\MatchResult $matchResult): array
     {
         $product = $matchResult->getProduct();

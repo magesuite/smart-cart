@@ -39,8 +39,6 @@ class RequestedItemsResolverTest extends \PHPUnit\Framework\TestCase
     {
         $this->configuration->method('getMaxItemsPerRequest')->willReturn(1);
 
-        // 1 item * 512 byte budget = 512 bytes; this raw string is well over that,
-        // and must be rejected before json_decode ever runs.
         $raw = json_encode(['items' => [['sku' => str_repeat('A', 1000), 'qty' => 1]]]);
 
         $this->expectException(\Magento\Framework\Exception\LocalizedException::class);

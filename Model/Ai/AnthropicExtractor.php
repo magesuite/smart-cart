@@ -6,8 +6,8 @@ namespace MageSuite\SmartCart\Model\Ai;
 
 class AnthropicExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
 {
-    public const API_URL = 'https://api.anthropic.com/v1/messages';
-    public const API_VERSION = '2023-06-01';
+    protected const API_URL = 'https://api.anthropic.com/v1/messages';
+    protected const API_VERSION = '2023-06-01';
 
     public function __construct(
         protected \Magento\Framework\HTTP\Client\CurlFactory $curlFactory,
@@ -22,7 +22,7 @@ class AnthropicExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterfac
 
     public function extract(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
-        $apiKey = $this->configuration->getApiKey();
+        $apiKey = $this->configuration->getAnthropicApiKey();
 
         if ($apiKey === '') {
             throw new \Magento\Framework\Exception\LocalizedException(
@@ -68,7 +68,7 @@ class AnthropicExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterfac
     protected function buildPayload(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
         return [
-            'model' => $this->configuration->getModel(),
+            'model' => $this->configuration->getAnthropicModel(),
             'max_tokens' => $this->configuration->getMaxTokens(),
             'messages' => [
                 [

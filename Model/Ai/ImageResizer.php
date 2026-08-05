@@ -11,11 +11,6 @@ class ImageResizer
     ) {
     }
 
-    /**
-     * Downscales image bytes so neither side exceeds $maxDimension, preserving aspect ratio.
-     * Never upscales. Falls back to the original bytes if Imagick is unavailable or the
-     * image cannot be decoded, since resizing is a speed optimization, not a requirement.
-     */
     public function resize(string $imageContents, int $maxDimension): string
     {
         if ($maxDimension <= 0 || !class_exists(\Imagick::class)) {

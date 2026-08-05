@@ -16,12 +16,6 @@ class CartFiller
     ) {
     }
 
-    /**
-     * Adds every matched product to the current quote and reports what happened.
-     *
-     * @param \MageSuite\SmartCart\Model\Data\MatchResult[] $matchResults
-     * @return \MageSuite\SmartCart\Model\Data\FillSummary
-     */
     public function fill(array $matchResults): \MageSuite\SmartCart\Model\Data\FillSummary
     {
         $quote = $this->checkoutSession->getQuote();
@@ -80,17 +74,16 @@ class CartFiller
         return !is_string($result);
     }
 
-    /**
-     * A configurable variant is added through its parent so the quote item stays configurable.
-     */
     protected function getProductToAdd(
         \MageSuite\SmartCart\Model\Data\MatchResult $matchResult
     ): \Magento\Catalog\Api\Data\ProductInterface {
         $configurableSelection = $matchResult->getConfigurableSelection();
 
-        return $configurableSelection !== null
-            ? $configurableSelection->getParentProduct()
-            : $matchResult->getProduct();
+        if ($configurableSelection !== null) {
+            return $configurableSelection->getParentProduct();
+        }
+
+        return $matchResult->getProduct();
     }
 
     protected function buildBuyRequest(
@@ -106,10 +99,6 @@ class CartFiller
         return $this->dataObjectFactory->create($requestData);
     }
 
-    /**
-     * Reloads the product in the quote's store scope so the quote item gets the store-scoped price.
-     * Products matched via the repository default to store 0, which yields a zero price in the cart.
-     */
     protected function getStoreScopedProduct(
         \Magento\Quote\Model\Quote $quote,
         \Magento\Catalog\Api\Data\ProductInterface $product

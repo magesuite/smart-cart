@@ -15,10 +15,6 @@ class UploadedFileReader
     ) {
     }
 
-    /**
-     * @param array $fileInfo A single entry from the request files ($_FILES) bag.
-     * @throws \Magento\Framework\Exception\LocalizedException
-     */
     public function read(array $fileInfo): \MageSuite\SmartCart\Model\Data\UploadedFile
     {
         $this->uploadValidator->validate($fileInfo);

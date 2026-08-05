@@ -75,11 +75,9 @@ class CartFillerTest extends \PHPUnit\Framework\TestCase
     #[\Magento\TestFramework\Fixture\DataFixture(\Magento\Quote\Test\Fixture\GuestCart::class, as: 'cart')]
     public function testAddsProductWithPriceFromQuoteStoreScope(): void
     {
-        // Product loaded without store scope (store 0) keeps the default price.
         $defaultStoreProduct = $this->productRepository->get('smart-order-scoped');
         $this->assertSame(20.0, (float) $defaultStoreProduct->getPrice());
 
-        // Override the price for the default store view's website only.
         $websiteProduct = $this->productRepository->get('smart-order-scoped', false, 1);
         $websiteProduct->setPrice(99.0);
         $this->productRepository->save($websiteProduct);

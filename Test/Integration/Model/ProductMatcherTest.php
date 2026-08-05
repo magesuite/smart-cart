@@ -78,8 +78,6 @@ class ProductMatcherTest extends \PHPUnit\Framework\TestCase
     )]
     public function testRejectsBundleProductAsUnsupportedType(): void
     {
-        // The cart layer needs bundle option selections this flow never collects, so a
-        // directly-matched bundle product must stay unmatched rather than fail on add.
         $result = $this->productMatcher->match($this->lineItem(['sku' => 'unsupported-bundle']));
 
         $this->assertFalse($result->isMatched());
@@ -103,8 +101,6 @@ class ProductMatcherTest extends \PHPUnit\Framework\TestCase
     )]
     public function testRejectsProductWithRequiredCustomOption(): void
     {
-        // Magento's quote requires a value for every required custom option; this flow never
-        // asks the shopper for one, so such a product must stay unmatched rather than fail on add.
         $result = $this->productMatcher->match($this->lineItem(['sku' => 'requires-custom-option']));
 
         $this->assertFalse($result->isMatched());
@@ -140,9 +136,6 @@ class ProductMatcherTest extends \PHPUnit\Framework\TestCase
     )]
     public function testEscapesLikeWildcardsInExtractedName(): void
     {
-        // Unescaped, "100% Cotton" as a LIKE pattern reads as "100" + wildcard + " Cotton" + wildcard,
-        // which also matches the unrelated decoy ("1005 Organic Cotton Blend"). The decoy is created
-        // first (lower id) so an unescaped, unordered query would surface it ahead of the real match.
         $result = $this->productMatcher->match(
             $this->lineItem(['sku' => 'does-not-exist', 'name' => '100% Cotton T-Shirt'])
         );
@@ -173,8 +166,6 @@ class ProductMatcherTest extends \PHPUnit\Framework\TestCase
     )]
     public function testRejectsProductAssignedToOtherWebsiteOnly(): void
     {
-        // The product is assigned only to "secondWebsite", never to the default store's website,
-        // so neither the SKU nor the name lookup path may present it while matching runs on the default store.
         $bySku = $this->productMatcher->match($this->lineItem(['sku' => 'other-website-product']));
         $byName = $this->productMatcher->match(
             $this->lineItem(['sku' => 'does-not-exist', 'name' => 'Other Website Product'])
@@ -201,9 +192,6 @@ class ProductMatcherTest extends \PHPUnit\Framework\TestCase
     )]
     public function testDoesNotFallBackToNameWhenExactSkuIsUnavailable(): void
     {
-        // Line item resolves to 'unavailable-exact-sku' by exact SKU, but that product is out of
-        // stock. A decoy product with the same name exists; falling back to it would present the
-        // wrong product on the review screen instead of correctly marking the SKU unavailable.
         $result = $this->productMatcher->match(
             $this->lineItem(['sku' => 'unavailable-exact-sku', 'name' => 'Unavailable Product'])
         );

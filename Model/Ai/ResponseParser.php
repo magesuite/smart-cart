@@ -12,13 +12,6 @@ class ResponseParser
     ) {
     }
 
-    /**
-     * Parses the Anthropic Messages API response body into line items.
-     *
-     * @param string $responseBody
-     * @return \MageSuite\SmartCart\Model\Data\LineItem[]
-     * @throws \Magento\Framework\Exception\LocalizedException
-     */
     public function parse(string $responseBody): array
     {
         return $this->lineItemJsonParser->parse($this->extractText($responseBody));

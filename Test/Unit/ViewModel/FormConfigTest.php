@@ -31,8 +31,6 @@ class FormConfigTest extends \PHPUnit\Framework\TestCase
 
     public function testCameraCaptureNotSupportedWhenOnlyNonCameraImageFormatsAllowed(): void
     {
-        // "png" is an allowed upload format, but a phone camera always captures JPEG, so
-        // offering "take a photo" here would hand the server a file type it will reject.
         $this->configuration->method('getAllowedExtensions')->willReturn(['pdf', 'png']);
 
         $this->assertFalse($this->formConfig->isCameraCaptureSupported());

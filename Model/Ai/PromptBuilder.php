@@ -6,9 +6,7 @@ namespace MageSuite\SmartCart\Model\Ai;
 
 class PromptBuilder
 {
-    public function build(): string
-    {
-        return <<<PROMPT
+    protected const DEFAULT_PROMPT = <<<PROMPT
 You are an order-entry assistant for an e-commerce shop.
 The attached file is a document or photo of an order, invoice, quotation or shopping list.
 
@@ -28,5 +26,16 @@ The angle-bracket tokens below are placeholders describing the shape, not real v
 {"items":[{"sku":"<sku-exactly-as-printed-or-null>","name":"<product-name>","quantity":<number>}]}
 If you cannot find any product lines, respond with {"items":[]}.
 PROMPT;
+
+    public function __construct(
+        protected \MageSuite\SmartCart\Helper\Configuration $configuration
+    ) {
+    }
+
+    public function build(): string
+    {
+        $prompt = $this->configuration->getPrompt();
+
+        return $prompt !== '' ? $prompt : self::DEFAULT_PROMPT;
     }
 }

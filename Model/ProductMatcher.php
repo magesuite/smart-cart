@@ -49,10 +49,6 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         return $this->matchResultFactory->create(['data' => $data]);
     }
 
-    /**
-     * Rejects a product this flow cannot correctly add to cart: an unsupported type, or one
-     * with required custom options whose values were never collected from the shopper.
-     */
     protected function rejectUnsupportedProduct(
         ?\Magento\Catalog\Api\Data\ProductInterface $product
     ): ?\Magento\Catalog\Api\Data\ProductInterface {
@@ -67,13 +63,6 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         return $this->hasNoRequiredCustomOptions($product) ? $product : null;
     }
 
-    /**
-     * A line that matched a configurable parent (by name, or a mis-read SKU) carries no chosen options,
-     * so it is resolved to the concrete variant using the option tokens on the document. When the variant
-     * cannot be resolved, or the parent itself cannot be added as matched (required custom options), or the
-     * resolved variant is disabled/out-of-stock/off-website, the line stays unmatched instead of being
-     * added without options or presenting a product the cart would reject.
-     */
     protected function resolveConfigurableParentToVariant(
         ?\Magento\Catalog\Api\Data\ProductInterface $product,
         \MageSuite\SmartCart\Model\Data\LineItem $lineItem
@@ -100,11 +89,6 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         return $this->isAddable($variant) ? $variant : null;
     }
 
-    /**
-     * A name-based fallback is only appropriate when the supplied SKU does not exist at all —
-     * once an exact SKU is found, it must not be swapped for a differently-named product just
-     * because it is disabled, out of stock or assigned to another website.
-     */
     protected function matchByIdentifiers(\MageSuite\SmartCart\Model\Data\LineItem $lineItem): ?\Magento\Catalog\Api\Data\ProductInterface
     {
         $sku = $lineItem->getSku();
@@ -177,22 +161,11 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         return $productId > 0 ? $productId : null;
     }
 
-    /**
-     * Escapes MySQL LIKE metacharacters (%, _ and the backslash escape character itself) so an
-     * extracted name such as "100% Cotton" is matched literally instead of expanding into wildcards.
-     */
     protected function escapeLikeWildcards(string $term): string
     {
-        // Escape existing backslashes first, so the wildcard-escaping backslashes
-        // added below are never themselves re-escaped by a later replacement.
         return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term);
     }
 
-    /**
-     * A product is only addable to this shopper's cart when it is assigned to the current website
-     * in addition to being enabled and salable — website assignment is not enforced by the repository
-     * lookups nor by isSalable(), so a product living only on another website would otherwise slip through.
-     */
     protected function isAddable(\Magento\Catalog\Api\Data\ProductInterface $product): bool
     {
         if (!$this->isAssignedToCurrentWebsite($product)) {
@@ -202,11 +175,6 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         return $this->isEnabledAndSalable($product);
     }
 
-    /**
-     * A configurable parent can only be attached as a selection when it is itself addable and does not
-     * carry required custom options this flow never collected — CartFiller submits only qty and
-     * super_attribute for a configurable selection, so any other requirement would make Magento reject it.
-     */
     protected function isAcceptableConfigurableParent(\Magento\Catalog\Api\Data\ProductInterface $parent): bool
     {
         if (!$this->isAddable($parent)) {

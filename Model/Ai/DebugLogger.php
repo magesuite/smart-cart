@@ -39,10 +39,6 @@ class DebugLogger
         );
     }
 
-    /**
-     * Replaces known image/document payload fields (regardless of size) and any other oversized
-     * values with a short marker so the log stays readable and never persists uploaded file contents.
-     */
     protected function redact(array $data): array
     {
         foreach ($data as $key => $value) {

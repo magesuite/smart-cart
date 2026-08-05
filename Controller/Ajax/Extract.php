@@ -20,7 +20,6 @@ class Extract implements
 
     public function execute(): \Magento\Framework\Controller\ResultInterface
     {
-        /** @var \Magento\Framework\Controller\Result\Json $result */
         $result = $this->resultFactory->create(\Magento\Framework\Controller\ResultFactory::TYPE_JSON);
 
         if (!$this->configuration->isEnabled()) {

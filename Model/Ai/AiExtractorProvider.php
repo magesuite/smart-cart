@@ -6,10 +6,6 @@ namespace MageSuite\SmartCart\Model\Ai;
 
 class AiExtractorProvider implements \MageSuite\SmartCart\Api\AiExtractorInterface
 {
-    /**
-     * @param \MageSuite\SmartCart\Helper\Configuration $configuration
-     * @param \MageSuite\SmartCart\Api\AiExtractorInterface[] $extractors Keyed by provider code.
-     */
     public function __construct(
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
         protected array $extractors = []

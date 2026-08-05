@@ -26,8 +26,6 @@ class SmartCartTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('data-role="open"', $html);
         $this->assertStringContainsString('data-role="upload-btn"', $html);
         $this->assertStringContainsString('data-role="add-btn"', $html);
-        // Slashes are escaped in the embedded JSON (\/) so a "</script>" value can never
-        // terminate the script block early; see Block\Widget\SmartCart::getInitDataForJS().
         $this->assertStringContainsString('smartcart\/ajax\/extract', $html);
         $this->assertStringContainsString('smartcart\/ajax\/addToCart', $html);
         $this->assertStringContainsString('MageSuite_SmartCart\/js\/smart-cart-modal', $html);
@@ -56,7 +54,6 @@ class SmartCartTest extends \PHPUnit\Framework\TestCase
 
     protected function createBlock(string $buttonLabel): \MageSuite\SmartCart\Block\Widget\SmartCart
     {
-        /** @var \MageSuite\SmartCart\Block\Widget\SmartCart $block */
         $block = $this->layout->createBlock(
             \MageSuite\SmartCart\Block\Widget\SmartCart::class,
             '',

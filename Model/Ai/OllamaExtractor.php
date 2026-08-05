@@ -6,7 +6,7 @@ namespace MageSuite\SmartCart\Model\Ai;
 
 class OllamaExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
 {
-    public const CHAT_PATH = '/api/chat';
+    protected const CHAT_PATH = '/api/chat';
 
     public function __construct(
         protected \Magento\Framework\HTTP\Client\CurlFactory $curlFactory,
@@ -23,8 +23,8 @@ class OllamaExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
 
     public function extract(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
-        $endpoint = $this->configuration->getSelfHostedEndpoint();
-        $model = $this->configuration->getSelfHostedModel();
+        $endpoint = $this->configuration->getLocalEndpoint();
+        $model = $this->configuration->getLocalModel();
 
         if ($endpoint === '' || $model === '') {
             throw new \Magento\Framework\Exception\LocalizedException(
@@ -67,9 +67,6 @@ class OllamaExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
         return $this->lineItemJsonParser->parse($this->extractText($curl->getBody()));
     }
 
-    /**
-     * @return string[] Base64-encoded images to send to the model.
-     */
     protected function buildImages(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
         $maxDimension = $this->configuration->getImageMaxDimension();
@@ -91,8 +88,8 @@ class OllamaExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
             'model' => $model,
             'stream' => false,
             'format' => 'json',
-            'keep_alive' => $this->configuration->getKeepAlive(),
-            'options' => ['num_ctx' => $this->configuration->getNumCtx()],
+            'keep_alive' => $this->configuration->getLocalKeepAlive(),
+            'options' => ['num_ctx' => $this->configuration->getLocalNumCtx()],
             'messages' => [
                 [
                     'role' => 'user',

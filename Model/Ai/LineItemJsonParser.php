@@ -12,12 +12,6 @@ class LineItemJsonParser
     ) {
     }
 
-    /**
-     * Turns a model's free-text answer (expected to contain a JSON items object) into line items.
-     *
-     * @param string $text
-     * @return \MageSuite\SmartCart\Model\Data\LineItem[]
-     */
     public function parse(string $text): array
     {
         $lineItems = [];

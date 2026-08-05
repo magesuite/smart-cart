@@ -10,12 +10,18 @@ class UploadValidatorTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
+        $this->validator = $this->buildValidator(['pdf', 'png', 'jpg']);
+    }
+
+    protected function buildValidator(array $allowedExtensions): \MageSuite\SmartCart\Model\File\UploadValidator
+    {
         $configuration = $this->createMock(\MageSuite\SmartCart\Helper\Configuration::class);
-        $configuration->method('getAllowedExtensions')->willReturn(['pdf', 'png', 'jpg']);
+        $configuration->method('getAllowedExtensions')->willReturn($allowedExtensions);
         $configuration->method('getMaxFileSizeBytes')->willReturn(1048576);
 
-        $this->validator = new \MageSuite\SmartCart\Model\File\UploadValidator(
+        return new \MageSuite\SmartCart\Model\File\UploadValidator(
             $configuration,
+            new \MageSuite\SmartCart\Model\File\MimeTypeResolver(),
             new \Magento\Framework\Filesystem\Io\File()
         );
     }
@@ -59,6 +65,15 @@ class UploadValidatorTest extends \PHPUnit\Framework\TestCase
         $this->expectException(\Magento\Framework\Exception\LocalizedException::class);
 
         $this->validator->validate($this->file(['name' => 'invoice.pdf', 'size' => 2097152]));
+    }
+
+    public function testRejectsAConfiguredExtensionTheMimeResolverDoesNotSupport(): void
+    {
+        $validator = $this->buildValidator(['pdf', 'tif']);
+
+        $this->expectException(\Magento\Framework\Exception\LocalizedException::class);
+
+        $validator->validate($this->file(['name' => 'scan.tif', 'size' => 2048]));
     }
 
     protected function file(array $overrides): array

@@ -8,14 +8,11 @@ class UploadValidator
 {
     public function __construct(
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
+        protected \MageSuite\SmartCart\Model\File\MimeTypeResolver $mimeTypeResolver,
         protected \Magento\Framework\Filesystem\Io\File $file
     ) {
     }
 
-    /**
-     * @param array $fileInfo A single entry from the request files ($_FILES) bag.
-     * @throws \Magento\Framework\Exception\LocalizedException
-     */
     public function validate(array $fileInfo): void
     {
         $this->assertUploaded($fileInfo);
@@ -52,13 +49,21 @@ class UploadValidator
     {
         $pathInfo = $this->file->getPathInfo((string) ($fileInfo['name'] ?? ''));
         $extension = strtolower((string) ($pathInfo['extension'] ?? ''));
-        $allowedExtensions = $this->configuration->getAllowedExtensions();
+        $allowedExtensions = $this->getSupportedAllowedExtensions();
 
         if (!in_array($extension, $allowedExtensions, true)) {
             throw new \Magento\Framework\Exception\LocalizedException(
                 __('Unsupported file type. Allowed types: %1.', implode(', ', $allowedExtensions))
             );
         }
+    }
+
+    protected function getSupportedAllowedExtensions(): array
+    {
+        return array_values(array_intersect(
+            $this->configuration->getAllowedExtensions(),
+            $this->mimeTypeResolver->getSupportedExtensions()
+        ));
     }
 
     protected function assertWithinConfiguredMaxSize(array $fileInfo): void

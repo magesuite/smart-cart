@@ -14,16 +14,6 @@ class PdfRasterizer
     ) {
     }
 
-    /**
-     * Rasterizes a PDF into base64-encoded PNG images, one per page.
-     * Requires the Imagick extension with a working Ghostscript delegate.
-     *
-     * @param string $pdfContents Raw PDF bytes.
-     * @param int $resolution Rasterization DPI.
-     * @param int $maxDimension Downscale each page so neither side exceeds this many pixels.
-     * @return string[] Base64-encoded PNG images.
-     * @throws \Magento\Framework\Exception\LocalizedException
-     */
     public function rasterize(string $pdfContents, int $resolution, int $maxDimension): array
     {
         if (!class_exists(\Imagick::class)) {
@@ -42,10 +32,6 @@ class PdfRasterizer
         }
     }
 
-    /**
-     * Reads only the first self::MAX_PAGES pages via Imagick's page-range syntax, so Ghostscript
-     * rasterizes at most that many pages instead of the whole document before the limit is enforced.
-     */
     protected function rasterizePages(string $tempFile, int $resolution, int $maxDimension): array
     {
         $document = new \Imagick();

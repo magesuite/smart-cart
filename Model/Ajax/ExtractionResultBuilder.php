@@ -13,9 +13,6 @@ class ExtractionResultBuilder
     ) {
     }
 
-    /**
-     * @return array{items: array<int, array<string, int|string|float|array>>, unmatched: string[]}
-     */
     public function build(\Magento\Framework\App\RequestInterface $request): array
     {
         $file = $this->uploadedFileReader->read(

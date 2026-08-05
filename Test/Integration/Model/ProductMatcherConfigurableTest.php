@@ -74,10 +74,6 @@ class ProductMatcherConfigurableTest extends \PHPUnit\Framework\TestCase
     )]
     public function testDoesNotAttachConfigurableSelectionWhenParentIsDisabled(): void
     {
-        // The variant SKU itself is enabled and matches directly; only its configurable parent is
-        // disabled. CartFiller adds through the parent whenever a selection is attached, and Magento's
-        // quote rejects a disabled parent as not salable, so the match must fall back to the plain
-        // variant instead of presenting a configurable selection that could never actually be added.
         $result = $this->productMatcher->match(
             $this->lineItem(['sku' => 'variant-disabled-parent', 'quantity' => 1])
         );
@@ -105,8 +101,6 @@ class ProductMatcherConfigurableTest extends \PHPUnit\Framework\TestCase
     )]
     public function testResolvesVariantWhenLineMatchesConfigurableParent(): void
     {
-        // SKU is unknown (e.g. mis-read from the document) but carries the option token "Blue";
-        // the name matches the configurable parent.
         $result = $this->productMatcher->match(
             $this->lineItem(['sku' => 'variant-blue-typo', 'name' => 'Variant Configurable'])
         );
@@ -139,8 +133,6 @@ class ProductMatcherConfigurableTest extends \PHPUnit\Framework\TestCase
     )]
     public function testResolvesVariantWithMultiWordOptionLabel(): void
     {
-        // The hint tokenizes into individual words ("dark", "blue"), so the resolver must
-        // match the option label as a phrase, not by looking for "dark blue" as one token.
         $result = $this->productMatcher->match(
             $this->lineItem(['sku' => 'variant-dark-blue-typo', 'name' => 'Multiword Configurable'])
         );
@@ -204,8 +196,6 @@ class ProductMatcherConfigurableTest extends \PHPUnit\Framework\TestCase
     )]
     public function testConfigurableParentWithRequiredCustomOptionStaysUnmatched(): void
     {
-        // The parent itself demands a required custom option this flow never collects; CartFiller only
-        // submits qty and super_attribute, so accepting the match would present a product Magento rejects.
         $result = $this->productMatcher->match($this->lineItem(['sku' => 'configurable-with-required-option']));
 
         $this->assertFalse($result->isMatched());
@@ -233,10 +223,38 @@ class ProductMatcherConfigurableTest extends \PHPUnit\Framework\TestCase
     )]
     public function testConfigurableParentStaysUnmatchedWhenResolvedVariantIsOutOfStock(): void
     {
-        // The hint resolves to the "Blue" child, but that child is out of stock; the review UI must not
-        // present a variant Magento's own salability check would reject when the shopper tries to add it.
         $result = $this->productMatcher->match(
             $this->lineItem(['sku' => 'variant-blue-oos-typo', 'name' => 'Oos Variant Configurable'])
+        );
+
+        $this->assertFalse($result->isMatched());
+        $this->assertNull($result->getProduct());
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'variant-shirt-s', 'price' => 25],
+        'child'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Attribute::class,
+        ['options' => ['S']],
+        'attribute'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Product::class,
+        [
+            'sku' => 'mens-shirt-configurable',
+            'name' => "Men's Shirt",
+            '_options' => ['$attribute$'],
+            '_links' => ['$child$'],
+        ],
+        'configurable'
+    )]
+    public function testDoesNotMistakeAPossessiveSForAOneLetterSizeOption(): void
+    {
+        $result = $this->productMatcher->match(
+            $this->lineItem(['sku' => 'unknown', 'name' => "Men's Shirt"])
         );
 
         $this->assertFalse($result->isMatched());

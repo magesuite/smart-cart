@@ -20,9 +20,6 @@ class RequestedItemsResolver
     ) {
     }
 
-    /**
-     * @return \MageSuite\SmartCart\Model\Data\MatchResult[]
-     */
     public function resolve(\Magento\Framework\App\RequestInterface $request): array
     {
         return $this->buildMatchResults($this->getRequestedItems($request));
@@ -47,10 +44,6 @@ class RequestedItemsResolver
         return is_array($items) ? $items : [];
     }
 
-    /**
-     * Rejects an oversized payload before it is decoded, so a multi-megabyte "items" string
-     * cannot force a large allocation merely to find out afterward that it has too many items.
-     */
     protected function assertWithinRawSizeLimit(string $raw): void
     {
         $maxItems = $this->configuration->getMaxItemsPerRequest();
@@ -62,9 +55,6 @@ class RequestedItemsResolver
         }
     }
 
-    /**
-     * @return \MageSuite\SmartCart\Model\Data\MatchResult[]
-     */
     protected function buildMatchResults(array $requestedItems): array
     {
         $maxItems = $this->configuration->getMaxItemsPerRequest();

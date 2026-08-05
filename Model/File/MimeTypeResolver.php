@@ -19,4 +19,9 @@ class MimeTypeResolver
     {
         return self::MIME_TYPES[strtolower($extension)] ?? null;
     }
+
+    public function getSupportedExtensions(): array
+    {
+        return array_keys(self::MIME_TYPES);
+    }
 }

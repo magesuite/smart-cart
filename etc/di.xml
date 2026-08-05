@@ -12,6 +12,8 @@
         <arguments>
             <argument name="extractors" xsi:type="array">
                 <item name="anthropic" xsi:type="object">MageSuite\SmartCart\Model\Ai\AnthropicExtractor</item>
+                <item name="openrouter" xsi:type="object">MageSuite\SmartCart\Model\Ai\OpenRouterExtractor</item>
+                <item name="openai" xsi:type="object">MageSuite\SmartCart\Model\Ai\OpenAiExtractor</item>
                 <item name="ollama" xsi:type="object">MageSuite\SmartCart\Model\Ai\OllamaExtractor</item>
             </argument>
         </arguments>
