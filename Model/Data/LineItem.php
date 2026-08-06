@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MageSuite\SmartCart\Model\Data;
+
+class LineItem extends \Magento\Framework\DataObject
+{
+    public function getSku(): ?string
+    {
+        $sku = $this->getData('sku');
+
+        return $sku === null || $sku === '' ? null : (string) $sku;
+    }
+
+    public function getName(): ?string
+    {
+        $name = $this->getData('name');
+
+        return $name === null || $name === '' ? null : (string) $name;
+    }
+
+    public function getQuantity(): float
+    {
+        $quantity = (float) $this->getData('quantity');
+
+        return $quantity > 0 ? $quantity : 1.0;
+    }
+
+    public function getLabel(): string
+    {
+        return $this->getName() ?? $this->getSku() ?? (string) __('Unknown item');
+    }
+}

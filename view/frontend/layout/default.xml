@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="header.links">
+            <block class="MageSuite\SmartCart\Block\Html\SmartCartLink" name="smartcart-header-link">
+                <arguments>
+                    <argument name="label" xsi:type="string" translate="true">Smart Cart</argument>
+                    <argument name="path" xsi:type="string">smartcart</argument>
+                    <argument name="title" xsi:type="string" translate="true">Upload a file to fill your basket</argument>
+                    <argument name="button_modifier_class" xsi:type="string">cs-button--primary cs-button--icon-right</argument>
+                </arguments>
+                <block class="MageSuite\ThemeHelpers\Block\Icon" name="smartcart.button.icon">
+                    <arguments>
+                        <argument name="icon_url" xsi:type="string">images/icons/button/icon-default-primary.svg</argument>
+                        <argument name="css_class" xsi:type="string">cs-button__icon cs-smartcart__button-icon</argument>
+                        <argument name="alt_text" xsi:type="string" translate="true">Submit</argument>
+                        <argument name="inlined" xsi:type="boolean">true</argument>
+                        <argument name="lazy_loaded" xsi:type="boolean">true</argument>
+                    </arguments>
+                </block>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

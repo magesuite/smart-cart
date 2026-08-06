@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \MageSuite\SmartCart\Block\Widget\SmartCart $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$formConfig = $block->getFormConfig();
+$buttonModifierClass = $block->getButtonModifierClass();
+$uid = 'smart-cart-' . uniqid();
+?>
+<div class="smart-cart-widget" id="<?= $escaper->escapeHtmlAttr($uid) ?>">
+    <button type="button" class="action primary smart-cart-widget__trigger" data-role="open">
+        <span><?= $escaper->escapeHtml($block->getButtonLabel()) ?></span>
+    </button>
+
+    <div class="smart-cart-modal" data-role="modal" style="display:none;">
+        <div class="smart-cart-modal__step" data-role="upload-step">
+            <p class="smart-cart-modal__intro">
+                <?= $escaper->escapeHtml(__(
+                    'Upload a PDF or a photo of an invoice or an order confirmation. We will read the items so you can review and add them to your basket.'
+                )) ?>
+            </p>
+            <label class="smart-cart-modal__dropzone" for="<?= $escaper->escapeHtmlAttr($uid) ?>-file">
+                <span class="smart-cart-modal__dropzone-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="40" height="40" fill="none"
+                         stroke="currentColor" stroke-width="1.6"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 16V4m0 0L8 8m4-4l4 4"/>
+                        <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+                    </svg>
+                </span>
+                <span class="smart-cart-modal__dropzone-title">
+                    <?= $escaper->escapeHtml(__('Choose a file or drop it here')) ?>
+                </span>
+                <span class="smart-cart-modal__dropzone-hint" data-role="file-name">
+                    <?= $escaper->escapeHtml(__(
+                        'Allowed types: %1. Maximum size: %2 MB.',
+                        $formConfig->getAllowedExtensionsLabel(),
+                        $formConfig->getMaxFileSizeMb()
+                    )) ?>
+                </span>
+                <input type="file"
+                       class="smart-cart-modal__file"
+                       id="<?= $escaper->escapeHtmlAttr($uid) ?>-file"
+                       data-role="file"
+                       accept="<?= $escaper->escapeHtmlAttr($formConfig->getAcceptAttribute()) ?>"/>
+            </label>
+            <?php if ($formConfig->isCameraCaptureSupported()): ?>
+            <div class="smart-cart-modal__camera-row">
+                <span class="smart-cart-modal__camera-divider"><?= $escaper->escapeHtml(__('or')) ?></span>
+                <label class="smart-cart-modal__camera-btn" for="<?= $escaper->escapeHtmlAttr($uid) ?>-camera">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+                         stroke="currentColor" stroke-width="1.6"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 8a2 2 0 0 1 2-2h1.2a1 1 0 0 0 .86-.5l.68-1.14A1 1 0 0 1 9.6 4h4.8a1 1 0 0 1 .86.36l.68 1.14a1 1 0 0 0 .86.5H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"/>
+                        <circle cx="12" cy="13" r="3.2"/>
+                    </svg>
+                    <span><?= $escaper->escapeHtml(__('Take a photo')) ?></span>
+                </label>
+                <input type="file"
+                       class="smart-cart-modal__camera-input"
+                       id="<?= $escaper->escapeHtmlAttr($uid) ?>-camera"
+                       data-role="camera"
+                       accept="<?= $escaper->escapeHtmlAttr($formConfig->getCameraAcceptAttribute()) ?>"
+                       capture="environment"/>
+            </div>
+            <?php endif; ?>
+            <div class="actions-toolbar smart-cart-modal__actions">
+                <div class="primary">
+                    <button type="button" class="cs-button cs-button--primary cs-button--icon-right cs-smartcart__button" data-role="upload-btn">
+                        <span class="cs-button__span cs-smartcart__button-span"> <?= $escaper->escapeHtml(__('Upload')) ?></span>
+                        <?= /* @noEscape */ $block->getButtonIconHtml() ?>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="smart-cart-modal__loader" data-role="loader" style="display:none;">
+            <span class="smart-cart-modal__spinner" aria-hidden="true"></span>
+            <p data-role="loader-text"><?= $escaper->escapeHtml(__('Reading your file, this can take a moment…')) ?></p>
+        </div>
+
+        <div class="smart-cart-modal__step" data-role="results-step" style="display:none;">
+            <p class="smart-cart-modal__intro">
+                <?= $escaper->escapeHtml(__('Review the products we found and uncheck anything you do not want.')) ?>
+            </p>
+            <div class="smart-cart-modal__list" data-role="rows"></div>
+            <div class="smart-cart-modal__unmatched message notice" data-role="unmatched" style="display:none;"></div>
+            <div class="actions-toolbar smart-cart-modal__actions">
+                <div class="primary">
+                    <button type="button" class="cs-button cs-button--primary cs-button--icon-right cs-smartcart__button" data-role="add-btn">
+                        <span class="cs-button__span cs-smartcart__button-span"> <?= $escaper->escapeHtml(__('Add selected to cart')) ?></span>
+                        <?= /* @noEscape */ $block->getButtonIconHtml() ?>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="smart-cart-modal__error message error" data-role="error" style="display:none;"></div>
+    </div>
+</div>
+<script type="text/x-magento-init">
+    <?= /* @noEscape */ $block->getInitDataForJS($uid) ?>
+</script>
