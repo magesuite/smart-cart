@@ -144,6 +144,7 @@ class ProductMatcherTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('percent-cotton-shirt', $result->getProduct()->getSku());
     }
 
+    #[\Magento\TestFramework\Fixture\DbIsolation(false)]
     #[\Magento\TestFramework\Fixture\DataFixture(\Magento\Store\Test\Fixture\Website::class, as: 'secondWebsite')]
     #[\Magento\TestFramework\Fixture\DataFixture(
         \Magento\Store\Test\Fixture\Group::class,
