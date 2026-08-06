@@ -6,7 +6,7 @@ namespace MageSuite\SmartCart\Model\Ai;
 
 class PdfRasterizer
 {
-    public const MAX_PAGES = 15;
+    public const int MAX_PAGES = 15;
 
     public function __construct(
         protected \MageSuite\SmartCart\Model\Ai\ImageResizer $imageResizer,

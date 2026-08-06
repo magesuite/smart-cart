@@ -11,7 +11,7 @@ class FormConfig implements \Magento\Framework\View\Element\Block\ArgumentInterf
      * by the browser). Used to gate camera capture on formats the server will actually accept,
      * rather than any configured image type.
      */
-    protected const CAMERA_CAPTURE_EXTENSIONS = ['jpg', 'jpeg'];
+    protected const array CAMERA_CAPTURE_EXTENSIONS = ['jpg', 'jpeg'];
 
     public function __construct(
         protected \Magento\Framework\Data\Form\FormKey $formKey,

@@ -6,12 +6,13 @@ namespace MageSuite\SmartCart\Model\Ai;
 
 class OllamaExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
 {
-    protected const CHAT_PATH = '/api/chat';
+    protected const string CHAT_PATH = '/api/chat';
 
     public function __construct(
         protected \Magento\Framework\HTTP\Client\CurlFactory $curlFactory,
         protected \Magento\Framework\Serialize\Serializer\Json $json,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
+        protected \MageSuite\SmartCart\Helper\Configuration\Providers\LocalConfiguration $providerConfiguration,
         protected \MageSuite\SmartCart\Model\Ai\PromptBuilder $promptBuilder,
         protected \MageSuite\SmartCart\Model\Ai\LineItemJsonParser $lineItemJsonParser,
         protected \MageSuite\SmartCart\Model\Ai\PdfRasterizer $pdfRasterizer,
@@ -23,8 +24,8 @@ class OllamaExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
 
     public function extract(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
-        $endpoint = $this->configuration->getLocalEndpoint();
-        $model = $this->configuration->getLocalModel();
+        $endpoint = $this->providerConfiguration->getEndpoint();
+        $model = $this->providerConfiguration->getModel();
 
         if ($endpoint === '' || $model === '') {
             throw new \Magento\Framework\Exception\LocalizedException(
@@ -88,8 +89,8 @@ class OllamaExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
             'model' => $model,
             'stream' => false,
             'format' => 'json',
-            'keep_alive' => $this->configuration->getLocalKeepAlive(),
-            'options' => ['num_ctx' => $this->configuration->getLocalNumCtx()],
+            'keep_alive' => $this->providerConfiguration->getKeepAlive(),
+            'options' => ['num_ctx' => $this->providerConfiguration->getNumCtx()],
             'messages' => [
                 [
                     'role' => 'user',

@@ -39,4 +39,16 @@
             <argument name="logger" xsi:type="object">MageSuite\SmartCart\Model\Ai\Logger</argument>
         </arguments>
     </type>
+
+    <type name="MageSuite\SmartCart\Model\Ai\OpenAiExtractor">
+        <arguments>
+            <argument name="providerConfiguration" xsi:type="object">MageSuite\SmartCart\Helper\Configuration\Providers\OpenAiConfiguration</argument>
+        </arguments>
+    </type>
+
+    <type name="MageSuite\SmartCart\Model\Ai\OpenRouterExtractor">
+        <arguments>
+            <argument name="providerConfiguration" xsi:type="object">MageSuite\SmartCart\Helper\Configuration\Providers\OpenRouterConfiguration</argument>
+        </arguments>
+    </type>
 </config>

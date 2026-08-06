@@ -12,7 +12,7 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
      * products need selections (bundle options, links, per-child quantities) this flow never
      * collects, so matching them would let the review UI present something the cart cannot add.
      */
-    protected const SUPPORTED_PRODUCT_TYPES = [
+    protected const array SUPPORTED_PRODUCT_TYPES = [
         \Magento\Catalog\Model\Product\Type::TYPE_SIMPLE,
         \Magento\Catalog\Model\Product\Type::TYPE_VIRTUAL,
     ];

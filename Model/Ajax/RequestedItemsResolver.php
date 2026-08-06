@@ -10,7 +10,7 @@ class RequestedItemsResolver
      * Generous per-item byte budget used to bound the raw payload before it is even decoded,
      * so an oversized "items" string cannot force a large json_decode() allocation.
      */
-    protected const BYTES_PER_ITEM_BUDGET = 512;
+    protected const int BYTES_PER_ITEM_BUDGET = 512;
 
     public function __construct(
         protected \Magento\Framework\Serialize\Serializer\Json $json,

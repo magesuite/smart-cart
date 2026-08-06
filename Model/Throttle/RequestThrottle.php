@@ -6,7 +6,7 @@ namespace MageSuite\SmartCart\Model\Throttle;
 
 class RequestThrottle
 {
-    protected const CACHE_TAG = 'smartcart_throttle';
+    protected const string CACHE_TAG = 'smartcart_throttle';
 
     public function __construct(
         protected \Magento\Framework\App\CacheInterface $cache,

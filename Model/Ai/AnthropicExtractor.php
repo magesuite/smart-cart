@@ -6,13 +6,14 @@ namespace MageSuite\SmartCart\Model\Ai;
 
 class AnthropicExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
 {
-    protected const API_URL = 'https://api.anthropic.com/v1/messages';
-    protected const API_VERSION = '2023-06-01';
+    protected const string API_URL = 'https://api.anthropic.com/v1/messages';
+    protected const string API_VERSION = '2023-06-01';
 
     public function __construct(
         protected \Magento\Framework\HTTP\Client\CurlFactory $curlFactory,
         protected \Magento\Framework\Serialize\Serializer\Json $json,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
+        protected \MageSuite\SmartCart\Helper\Configuration\Providers\AnthropicConfiguration $providerConfiguration,
         protected \MageSuite\SmartCart\Model\Ai\PromptBuilder $promptBuilder,
         protected \MageSuite\SmartCart\Model\Ai\ResponseParser $responseParser,
         protected \MageSuite\SmartCart\Model\Ai\DebugLogger $debugLogger,
@@ -22,7 +23,7 @@ class AnthropicExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterfac
 
     public function extract(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
-        $apiKey = $this->configuration->getAnthropicApiKey();
+        $apiKey = $this->providerConfiguration->getApiKey();
 
         if ($apiKey === '') {
             throw new \Magento\Framework\Exception\LocalizedException(
@@ -68,7 +69,7 @@ class AnthropicExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterfac
     protected function buildPayload(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
         return [
-            'model' => $this->configuration->getAnthropicModel(),
+            'model' => $this->providerConfiguration->getModel(),
             'max_tokens' => $this->configuration->getMaxTokens(),
             'messages' => [
                 [

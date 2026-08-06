@@ -6,7 +6,7 @@ namespace MageSuite\SmartCart\Model\Ai;
 
 class PromptBuilder
 {
-    protected const DEFAULT_PROMPT = <<<PROMPT
+    protected const string DEFAULT_PROMPT = <<<PROMPT
 You are an order-entry assistant for an e-commerce shop.
 The attached file is a document or photo of an order, invoice, quotation or shopping list.
 

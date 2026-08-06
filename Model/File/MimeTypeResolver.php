@@ -6,7 +6,7 @@ namespace MageSuite\SmartCart\Model\File;
 
 class MimeTypeResolver
 {
-    protected const MIME_TYPES = [
+    protected const array MIME_TYPES = [
         'pdf' => 'application/pdf',
         'png' => 'image/png',
         'jpg' => 'image/jpeg',

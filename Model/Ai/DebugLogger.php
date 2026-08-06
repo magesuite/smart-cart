@@ -6,8 +6,8 @@ namespace MageSuite\SmartCart\Model\Ai;
 
 class DebugLogger
 {
-    public const MAX_VALUE_LENGTH = 4096;
-    public const REDACTED_KEYS = ['images', 'data'];
+    public const int MAX_VALUE_LENGTH = 4096;
+    public const array REDACTED_KEYS = ['images', 'data'];
 
     public function __construct(
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,

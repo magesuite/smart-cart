@@ -6,7 +6,7 @@ namespace MageSuite\SmartCart\Controller\Upload;
 
 class Index implements \Magento\Framework\App\Action\HttpPostActionInterface
 {
-    public const FILE_FIELD = 'smart_order_file';
+    public const string FILE_FIELD = 'smart_order_file';
 
     public function __construct(
         protected \Magento\Framework\App\RequestInterface $request,

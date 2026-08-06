@@ -6,7 +6,7 @@ namespace MageSuite\SmartCart\Model\Ajax;
 
 class MatchResultPresenter
 {
-    public const IMAGE_TYPE = 'product_thumbnail_image';
+    public const string IMAGE_TYPE = 'product_thumbnail_image';
 
     public function __construct(
         protected \Magento\Catalog\Helper\Image $imageHelper,

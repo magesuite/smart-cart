@@ -10,6 +10,7 @@ abstract class AbstractChatCompletionsExtractor implements \MageSuite\SmartCart\
         protected \Magento\Framework\HTTP\Client\CurlFactory $curlFactory,
         protected \Magento\Framework\Serialize\Serializer\Json $json,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
+        protected \MageSuite\SmartCart\Helper\Configuration\Providers\AbstractProviderConfiguration $providerConfiguration,
         protected \MageSuite\SmartCart\Model\Ai\PromptBuilder $promptBuilder,
         protected \MageSuite\SmartCart\Model\Ai\LineItemJsonParser $lineItemJsonParser,
         protected \MageSuite\SmartCart\Model\Ai\PdfRasterizer $pdfRasterizer,
@@ -23,13 +24,9 @@ abstract class AbstractChatCompletionsExtractor implements \MageSuite\SmartCart\
 
     abstract protected function getApiUrl(): string;
 
-    abstract protected function getApiKey(): string;
-
-    abstract protected function getModel(): string;
-
     public function extract(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
-        $apiKey = $this->getApiKey();
+        $apiKey = $this->providerConfiguration->getApiKey();
 
         if ($apiKey === '') {
             throw new \Magento\Framework\Exception\LocalizedException(
@@ -83,7 +80,7 @@ abstract class AbstractChatCompletionsExtractor implements \MageSuite\SmartCart\
         $content[] = ['type' => 'text', 'text' => $this->promptBuilder->build()];
 
         return [
-            'model' => $this->getModel(),
+            'model' => $this->providerConfiguration->getModel(),
             'max_tokens' => $this->configuration->getMaxTokens(),
             'messages' => [
                 ['role' => 'user', 'content' => $content],

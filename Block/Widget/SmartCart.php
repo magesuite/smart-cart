@@ -6,7 +6,7 @@ namespace MageSuite\SmartCart\Block\Widget;
 
 class SmartCart extends \Magento\Framework\View\Element\Template implements \Magento\Widget\Block\BlockInterface
 {
-    public const TEMPLATE = 'MageSuite_SmartCart::widget/smart-cart.phtml';
+    public const string TEMPLATE = 'MageSuite_SmartCart::widget/smart-cart.phtml';
 
     public function __construct(
         \Magento\Framework\View\Element\Template\Context $context,
