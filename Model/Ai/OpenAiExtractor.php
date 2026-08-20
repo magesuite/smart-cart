@@ -17,4 +17,9 @@ class OpenAiExtractor extends \MageSuite\SmartCart\Model\Ai\AbstractChatCompleti
     {
         return self::API_URL;
     }
+
+    protected function getMaxTokensParameterName(): string
+    {
+        return 'max_completion_tokens';
+    }
 }

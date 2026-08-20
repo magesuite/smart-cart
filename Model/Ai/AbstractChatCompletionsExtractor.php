@@ -24,6 +24,11 @@ abstract class AbstractChatCompletionsExtractor implements \MageSuite\SmartCart\
 
     abstract protected function getApiUrl(): string;
 
+    protected function getMaxTokensParameterName(): string
+    {
+        return 'max_tokens';
+    }
+
     public function extract(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
         $apiKey = $this->providerConfiguration->getApiKey();
@@ -81,7 +86,7 @@ abstract class AbstractChatCompletionsExtractor implements \MageSuite\SmartCart\
 
         return [
             'model' => $this->providerConfiguration->getModel(),
-            'max_tokens' => $this->configuration->getMaxTokens(),
+            $this->getMaxTokensParameterName() => $this->configuration->getMaxTokens(),
             'messages' => [
                 ['role' => 'user', 'content' => $content],
             ],
