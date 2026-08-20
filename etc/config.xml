@@ -15,7 +15,7 @@
                     <model>anthropic/claude-sonnet-5</model>
                 </openrouter>
                 <openai>
-                    <model>gpt-4o</model>
+                    <model>gpt-5-mini</model>
                 </openai>
                 <local>
                     <endpoint>http://ollama:11434</endpoint>
