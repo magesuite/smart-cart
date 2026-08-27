@@ -65,10 +65,6 @@ define([
         }
 
         /**
-         * Resolves with a reCAPTCHA token for the given widget id, or an empty string when reCAPTCHA is
-         * disabled for this key or the widget isn't rendered. Each call re-triggers the widget instead of
-         * reusing a cached token, since Google invalidates a token after its first server-side verification.
-         *
          * @param {String} recaptchaId
          * @return {jQuery.Deferred}
          */

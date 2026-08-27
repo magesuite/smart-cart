@@ -7,7 +7,6 @@ namespace MageSuite\SmartCart\Block\Widget;
 class SmartCart extends \Magento\Framework\View\Element\Template implements \Magento\Widget\Block\BlockInterface
 {
     public const string TEMPLATE = 'MageSuite_SmartCart::widget/smart-cart.phtml';
-    public const string RECAPTCHA_KEY = 'smart_cart';
 
     public function __construct(
         \Magento\Framework\View\Element\Template\Context $context,
@@ -15,7 +14,6 @@ class SmartCart extends \Magento\Framework\View\Element\Template implements \Mag
         protected \MageSuite\SmartCart\ViewModel\FormConfig $formConfig,
         protected \Magento\Framework\Serialize\Serializer\Json $json,
         protected \Magento\Customer\Model\Session $customerSession,
-        protected \Magento\ReCaptchaUi\Model\IsCaptchaEnabledInterface $isCaptchaEnabled,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -81,39 +79,22 @@ class SmartCart extends \Magento\Framework\View\Element\Template implements \Mag
 
     public function isRecaptchaEnabled(): bool
     {
-        return $this->isCaptchaEnabled->isCaptchaEnabledFor(self::RECAPTCHA_KEY);
+        return $this->formConfig->isRecaptchaEnabled();
     }
 
     public function getUploadRecaptchaId(string $uid): string
     {
-        return $uid . '-recaptcha-upload';
+        return $this->formConfig->getUploadRecaptchaId($uid);
     }
 
     public function getAddToCartRecaptchaId(string $uid): string
     {
-        return $uid . '-recaptcha-add';
+        return $this->formConfig->getAddToCartRecaptchaId($uid);
     }
 
     public function getRecaptchaHtml(string $recaptchaId): string
     {
-        return $this->getLayout()->createBlock(
-            \Magento\ReCaptchaUi\Block\ReCaptcha::class,
-            '',
-            [
-                'data' => [
-                    'template' => 'Magento_ReCaptchaFrontendUi::recaptcha.phtml',
-                    'recaptcha_for' => self::RECAPTCHA_KEY,
-                    'recaptcha_id' => $recaptchaId,
-                    'jsLayout' => [
-                        'components' => [
-                            'recaptcha' => [
-                                'component' => 'Magento_ReCaptchaWebapiUi/js/webapiReCaptcha',
-                            ],
-                        ],
-                    ],
-                ],
-            ]
-        )->toHtml();
+        return $this->formConfig->getRecaptchaHtml($recaptchaId);
     }
 
     public function getButtonIconHtml(): string
