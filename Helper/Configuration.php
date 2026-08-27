@@ -45,11 +45,6 @@ class Configuration
         return $this->isEnabled($storeId) && !$this->isAdminOnlyModeEnabled($storeId);
     }
 
-    /**
-     * Reads the master switch at the global/default scope, ignoring per-store overrides. The admin
-     * order-create feature is a back-office operator tool, not tied to any one customer's store, so it
-     * must not depend on which store happens to be resolved for the quote being edited at the moment.
-     */
     public function isEnabledForAdmin(): bool
     {
         return $this->scopeConfig->isSetFlag(
