@@ -3,9 +3,8 @@ define([
     'Magento_Ui/js/modal/modal',
     'mage/translate',
     'MageSuite_SmartCart/js/results-renderer',
-    'mage/cookies',
-    'Magento_ReCaptchaWebapiUi/js/webapiReCaptchaRegistry'
-], function ($, modal, $t, resultsRenderer, mageCookies, recaptchaRegistry) {
+    'mage/cookies'
+], function ($, modal, $t, resultsRenderer, mageCookies) {
     'use strict';
 
     /**
@@ -65,24 +64,35 @@ define([
         }
 
         /**
+         * Only ever reached on the storefront: config.recaptcha is set solely by the frontend widget
+         * block, never by the admin order-create one, so the admin widget never triggers this require()
+         * call. Magento_ReCaptchaWebapiUi ships no adminhtml web assets at all, so loading it eagerly
+         * via the top-level define() would break the admin widget with a RequireJS script error even
+         * though it never uses reCAPTCHA.
+         *
          * @param {String} recaptchaId
          * @return {jQuery.Deferred}
          */
         function getRecaptchaToken(recaptchaId) {
             var deferred = $.Deferred();
 
-            if (!config.recaptcha || !config.recaptcha.enabled || !recaptchaId
-                || typeof recaptchaRegistry.triggers[recaptchaId] !== 'function'
-            ) {
+            if (!config.recaptcha || !config.recaptcha.enabled || !recaptchaId) {
                 deferred.resolve('');
                 return deferred.promise();
             }
 
-            delete recaptchaRegistry.tokens[recaptchaId];
-            recaptchaRegistry.addListener(recaptchaId, function (token) {
-                deferred.resolve(token || '');
+            require(['Magento_ReCaptchaWebapiUi/js/webapiReCaptchaRegistry'], function (recaptchaRegistry) {
+                if (typeof recaptchaRegistry.triggers[recaptchaId] !== 'function') {
+                    deferred.resolve('');
+                    return;
+                }
+
+                delete recaptchaRegistry.tokens[recaptchaId];
+                recaptchaRegistry.addListener(recaptchaId, function (token) {
+                    deferred.resolve(token || '');
+                });
+                recaptchaRegistry.triggers[recaptchaId]();
             });
-            recaptchaRegistry.triggers[recaptchaId]();
 
             return deferred.promise();
         }
