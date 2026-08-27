@@ -8,13 +8,6 @@ define([
         RETRY_DELAY_MS = 50;
 
     /**
-     * Mirrors how Magento_Sales/order/create/scripts.js adds its own "Add Products" button: the items
-     * panel's HTML is fully replaced by `order.loadArea(['items'])` on almost every interaction (picking a
-     * customer/store, adding a product, changing qty, applying a coupon, ...), so a button placed there via
-     * layout XML is wiped out on the next reload. Magento's own fix is to re-insert it from JS on every
-     * reload, via `order.itemsArea.onLoad`; we hook into that same extension point instead of re-declaring
-     * our own DOM watcher, so we reload in lockstep with core rather than guessing when the area is settled.
-     *
      * @param {Object} config - {label} for the button text, provided via data-mage-init
      * @param {HTMLElement} element - the smart-cart widget root; its hidden trigger receives the proxied click
      */
