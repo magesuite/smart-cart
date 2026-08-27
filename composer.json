@@ -4,6 +4,11 @@
     "type": "magento2-module",
     "homepage": "https://creativestyle.de",
     "license": "OSL-3.0",
+    "require": {
+        "magento/module-re-captcha-ui": "^1.1",
+        "magento/module-re-captcha-frontend-ui": "^1.1",
+        "magento/module-re-captcha-webapi-ui": "^1.1"
+    },
     "autoload": {
         "files": [
             "registration.php"

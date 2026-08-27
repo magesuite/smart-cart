@@ -3,8 +3,9 @@ define([
     'Magento_Ui/js/modal/modal',
     'mage/translate',
     'MageSuite_SmartCart/js/results-renderer',
-    'mage/cookies'
-], function ($, modal, $t, resultsRenderer) {
+    'mage/cookies',
+    'Magento_ReCaptchaWebapiUi/js/webapiReCaptchaRegistry'
+], function ($, modal, $t, resultsRenderer, mageCookies, recaptchaRegistry) {
     'use strict';
 
     /**
@@ -56,7 +57,38 @@ define([
         bindDragAndDrop();
 
         function getFormKey() {
-            return $.mage.cookies.get('form_key') || config.formKey;
+            if (config.preferCookieFormKey) {
+                return $.mage.cookies.get('form_key') || config.formKey;
+            }
+
+            return config.formKey;
+        }
+
+        /**
+         * Resolves with a reCAPTCHA token for the given widget id, or an empty string when reCAPTCHA is
+         * disabled for this key or the widget isn't rendered. Each call re-triggers the widget instead of
+         * reusing a cached token, since Google invalidates a token after its first server-side verification.
+         *
+         * @param {String} recaptchaId
+         * @return {jQuery.Deferred}
+         */
+        function getRecaptchaToken(recaptchaId) {
+            var deferred = $.Deferred();
+
+            if (!config.recaptcha || !config.recaptcha.enabled || !recaptchaId
+                || typeof recaptchaRegistry.triggers[recaptchaId] !== 'function'
+            ) {
+                deferred.resolve('');
+                return deferred.promise();
+            }
+
+            delete recaptchaRegistry.tokens[recaptchaId];
+            recaptchaRegistry.addListener(recaptchaId, function (token) {
+                deferred.resolve(token || '');
+            });
+            recaptchaRegistry.triggers[recaptchaId]();
+
+            return deferred.promise();
         }
 
         function syncFileName() {
@@ -144,7 +176,7 @@ define([
 
         function upload() {
             var file = $file.length ? $file[0].files[0] : null,
-                formData;
+                recaptchaId = config.recaptcha && config.recaptcha.uploadId;
 
             if (!file) {
                 showError($t('Please choose a file first.'));
@@ -152,32 +184,37 @@ define([
             }
 
             hideError();
-            formData = new FormData();
-            formData.append('form_key', getFormKey());
-            formData.append(config.fileField, file);
             showStep('loading');
 
-            $.ajax({
-                url: config.extractUrl,
-                type: 'POST',
-                data: formData,
-                dataType: 'json',
-                processData: false,
-                contentType: false
-            }).done(function (response) {
-                if (!response.success || !response.items || !response.items.length) {
-                    showStep('upload');
-                    showError(response.message || $t('We could not find any products in that file.'));
-                    return;
-                }
+            getRecaptchaToken(recaptchaId).then(function (recaptchaToken) {
+                var formData = new FormData();
 
-                renderRows(response.items);
-                renderUnmatched(response.unmatched);
-                showStep('results');
-                updateAddState();
-            }).fail(function (jqXHR) {
-                showStep('upload');
-                showError(resultsRenderer.getAjaxErrorMessage(jqXHR, $t('Upload failed. Please try again.')));
+                formData.append('form_key', getFormKey());
+                formData.append(config.fileField, file);
+                formData.append('g-recaptcha-response', recaptchaToken);
+
+                $.ajax({
+                    url: config.extractUrl,
+                    type: 'POST',
+                    data: formData,
+                    dataType: 'json',
+                    processData: false,
+                    contentType: false
+                }).done(function (response) {
+                    if (!response.success || !response.items || !response.items.length) {
+                        showStep('upload');
+                        showError(response.message || $t('We could not find any products in that file.'));
+                        return;
+                    }
+
+                    renderRows(response.items);
+                    renderUnmatched(response.unmatched);
+                    showStep('results');
+                    updateAddState();
+                }).fail(function (jqXHR) {
+                    showStep('upload');
+                    showError(resultsRenderer.getAjaxErrorMessage(jqXHR, $t('Upload failed. Please try again.')));
+                });
             });
         }
 
@@ -209,7 +246,8 @@ define([
         }
 
         function addToCart() {
-            var items = resultsRenderer.collectSelected($rows);
+            var items = resultsRenderer.collectSelected($rows),
+                recaptchaId = config.recaptcha && config.recaptcha.addToCartId;
 
             if (!items.length) {
                 showError($t('Please select at least one product.'));
@@ -224,27 +262,41 @@ define([
             hideError();
             showStep('loading', $t('Adding the selected products to your cart…'));
 
-            $.ajax({
-                url: config.addToCartUrl,
-                type: 'POST',
-                dataType: 'json',
-                data: {
-                    form_key: getFormKey(),
-                    items: JSON.stringify(items.map(function (item) {
-                        return { sku: item.sku, qty: Number(item.qty) };
-                    }))
-                }
-            }).done(function (response) {
-                if (response.success && response.redirect_url) {
-                    window.location.href = response.redirect_url;
-                    return;
-                }
+            getRecaptchaToken(recaptchaId).then(function (recaptchaToken) {
+                $.ajax({
+                    url: config.addToCartUrl,
+                    type: 'POST',
+                    dataType: 'json',
+                    data: {
+                        form_key: getFormKey(),
+                        'g-recaptcha-response': recaptchaToken,
+                        items: JSON.stringify(items.map(function (item) {
+                            return { sku: item.sku, qty: Number(item.qty) };
+                        }))
+                    }
+                }).done(function (response) {
+                    if (!response.success) {
+                        showStep('results');
+                        showError(response.message || $t('We could not add the products to your basket.'));
+                        return;
+                    }
 
-                showStep('results');
-                showError(response.message || $t('We could not add the products to your basket.'));
-            }).fail(function () {
-                showStep('results');
-                showError($t('We could not add the products. Please try again.'));
+                    if (response.redirect_url) {
+                        window.location.href = response.redirect_url;
+                        return;
+                    }
+
+                    if (window.order && typeof window.order.loadArea === 'function') {
+                        $modal.modal('closeModal');
+                        window.order.loadArea(['items', 'shipping_method', 'totals', 'billing_method'], true);
+                        return;
+                    }
+
+                    window.location.reload();
+                }).fail(function () {
+                    showStep('results');
+                    showError($t('We could not add the products. Please try again.'));
+                });
             });
         }
     };

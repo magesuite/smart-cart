@@ -10,6 +10,7 @@ class SmartCartLink extends \Magento\Framework\View\Element\Html\Link\Current
         \Magento\Framework\View\Element\Template\Context $context,
         \Magento\Framework\App\DefaultPathInterface $defaultPath,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
+        protected \Magento\Customer\Model\Session $customerSession,
         array $data = []
     ) {
         parent::__construct($context, $defaultPath, $data);
@@ -17,10 +18,19 @@ class SmartCartLink extends \Magento\Framework\View\Element\Html\Link\Current
 
     protected function _toHtml() //phpcs:ignore
     {
-        if (!$this->configuration->isEnabled()) {
+        if (!$this->isAvailable()) {
             return '';
         }
 
         return parent::_toHtml();
+    }
+
+    protected function isAvailable(): bool
+    {
+        if (!$this->configuration->isFrontendEnabled()) {
+            return false;
+        }
+
+        return !$this->configuration->isCustomerLoginRequired() || $this->customerSession->isLoggedIn();
     }
 }

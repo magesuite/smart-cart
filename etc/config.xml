@@ -5,6 +5,8 @@
         <smartcart>
             <general>
                 <enabled>0</enabled>
+                <require_customer_login>0</require_customer_login>
+                <admin_only>0</admin_only>
             </general>
             <providers>
                 <provider>anthropic</provider>
@@ -57,7 +59,16 @@ If you cannot find any product lines, respond with {"items":[]}.]]></prompt>
                 <max_requests_per_minute>6</max_requests_per_minute>
                 <max_concurrent>2</max_concurrent>
                 <max_items_per_request>100</max_items_per_request>
+                <backpressure_enabled>0</backpressure_enabled>
+                <backpressure_limit>10</backpressure_limit>
+                <backpressure_guest_limit>20</backpressure_guest_limit>
+                <backpressure_period>60</backpressure_period>
             </throttle>
         </smartcart>
+        <recaptcha_frontend>
+            <type_for>
+                <smart_cart/>
+            </type_for>
+        </recaptcha_frontend>
     </default>
 </config>

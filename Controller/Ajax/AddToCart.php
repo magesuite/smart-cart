@@ -13,6 +13,7 @@ class AddToCart implements
         protected \Magento\Framework\Controller\ResultFactory $resultFactory,
         protected \Magento\Framework\UrlInterface $urlBuilder,
         protected \Magento\Framework\Data\Form\FormKey\Validator $formKeyValidator,
+        protected \Magento\Customer\Model\Session $customerSession,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
         protected \MageSuite\SmartCart\Model\Ajax\RequestedItemsResolver $requestedItemsResolver,
         protected \MageSuite\SmartCart\Model\Cart\CartFiller $cartFiller,
@@ -24,8 +25,12 @@ class AddToCart implements
     {
         $result = $this->resultFactory->create(\Magento\Framework\Controller\ResultFactory::TYPE_JSON);
 
-        if (!$this->configuration->isEnabled()) {
+        if (!$this->configuration->isFrontendEnabled()) {
             throw new \Magento\Framework\Exception\NotFoundException(__('Page not found.'));
+        }
+
+        if ($this->configuration->isCustomerLoginRequired() && !$this->customerSession->isLoggedIn()) {
+            return $result->setData(['success' => false, 'message' => (string) __('Please log in to use Smart Cart.')]);
         }
 
         try {

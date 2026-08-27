@@ -7,12 +7,15 @@ namespace MageSuite\SmartCart\Block\Widget;
 class SmartCart extends \Magento\Framework\View\Element\Template implements \Magento\Widget\Block\BlockInterface
 {
     public const string TEMPLATE = 'MageSuite_SmartCart::widget/smart-cart.phtml';
+    public const string RECAPTCHA_KEY = 'smart_cart';
 
     public function __construct(
         \Magento\Framework\View\Element\Template\Context $context,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
         protected \MageSuite\SmartCart\ViewModel\FormConfig $formConfig,
         protected \Magento\Framework\Serialize\Serializer\Json $json,
+        protected \Magento\Customer\Model\Session $customerSession,
+        protected \Magento\ReCaptchaUi\Model\IsCaptchaEnabledInterface $isCaptchaEnabled,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -29,7 +32,11 @@ class SmartCart extends \Magento\Framework\View\Element\Template implements \Mag
 
     public function isEnabled(): bool
     {
-        return $this->configuration->isEnabled();
+        if (!$this->configuration->isFrontendEnabled()) {
+            return false;
+        }
+
+        return !$this->configuration->isCustomerLoginRequired() || $this->customerSession->isLoggedIn();
     }
 
     public function getFormConfig(): \MageSuite\SmartCart\ViewModel\FormConfig
@@ -61,9 +68,52 @@ class SmartCart extends \Magento\Framework\View\Element\Template implements \Mag
                     'formKey' => $this->formConfig->getFormKey(),
                     'fileField' => $this->formConfig->getFileFieldName(),
                     'title' => $this->getModalTitle(),
+                    'preferCookieFormKey' => true,
+                    'recaptcha' => [
+                        'enabled' => $this->isRecaptchaEnabled(),
+                        'uploadId' => $this->getUploadRecaptchaId($uid),
+                        'addToCartId' => $this->getAddToCartRecaptchaId($uid),
+                    ],
                 ],
             ],
         ]);
+    }
+
+    public function isRecaptchaEnabled(): bool
+    {
+        return $this->isCaptchaEnabled->isCaptchaEnabledFor(self::RECAPTCHA_KEY);
+    }
+
+    public function getUploadRecaptchaId(string $uid): string
+    {
+        return $uid . '-recaptcha-upload';
+    }
+
+    public function getAddToCartRecaptchaId(string $uid): string
+    {
+        return $uid . '-recaptcha-add';
+    }
+
+    public function getRecaptchaHtml(string $recaptchaId): string
+    {
+        return $this->getLayout()->createBlock(
+            \Magento\ReCaptchaUi\Block\ReCaptcha::class,
+            '',
+            [
+                'data' => [
+                    'template' => 'Magento_ReCaptchaFrontendUi::recaptcha.phtml',
+                    'recaptcha_for' => self::RECAPTCHA_KEY,
+                    'recaptcha_id' => $recaptchaId,
+                    'jsLayout' => [
+                        'components' => [
+                            'recaptcha' => [
+                                'component' => 'Magento_ReCaptchaWebapiUi/js/webapiReCaptcha',
+                            ],
+                        ],
+                    ],
+                ],
+            ]
+        )->toHtml();
     }
 
     public function getButtonIconHtml(): string
