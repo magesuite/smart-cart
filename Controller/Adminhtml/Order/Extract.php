@@ -15,6 +15,7 @@ class Extract extends \Magento\Backend\App\Action implements
         protected \Magento\Framework\Data\Form\FormKey\Validator $formKeyValidator,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
         protected \MageSuite\SmartCart\Model\Ajax\ExtractionResultBuilder $extractionResultBuilder,
+        protected \MageSuite\SmartCart\Model\Admin\AdminOrderStoreEmulator $adminOrderStoreEmulator,
         protected \Psr\Log\LoggerInterface $logger
     ) {
         parent::__construct($context);
@@ -40,6 +41,8 @@ class Extract extends \Magento\Backend\App\Action implements
         }
 
         try {
+            $this->adminOrderStoreEmulator->emulateSelectedOrderStore();
+
             $payload = $this->extractionResultBuilder->build($this->getRequest());
             $payload['success'] = true;
 

@@ -12,7 +12,7 @@ if (!$block->isEnabled()) {
 $uid = 'smart-cart-admin-' . uniqid();
 ?>
 <div class="smart-cart-widget" id="<?= $escaper->escapeHtmlAttr($uid) ?>"
-     data-mage-init='<?= /* @noEscape */ $block->getInitDataForJS() ?>'>
+     data-mage-init='<?= $escaper->escapeHtmlAttr($block->getInitDataForJS()) ?>'>
     <button type="button" class="smart-cart-widget__trigger" data-role="open">
         <span><?= $escaper->escapeHtml(__('Fill Items From File')) ?></span>
     </button>

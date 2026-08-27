@@ -13,7 +13,7 @@ class IndexControllerTest extends \Magento\TestFramework\TestCase\AbstractBacken
     {
         $this->dispatch('backend/sales/order_create/index');
 
-        $body = (string) $this->getResponse()->getBody();
+        $body = html_entity_decode((string) $this->getResponse()->getBody(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         $this->assertStringContainsString('data-role="open"', $body);
         $this->assertStringContainsString('smartcart\/order\/extract', $body);

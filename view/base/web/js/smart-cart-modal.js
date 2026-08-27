@@ -1,3 +1,4 @@
+/* global grecaptcha */
 define([
     'jquery',
     'Magento_Ui/js/modal/modal',
@@ -95,6 +96,36 @@ define([
             });
 
             return deferred.promise();
+        }
+
+        /**
+         * A visible reCAPTCHA widget keeps showing its already-solved state after its token is consumed
+         * by a request, so re-triggering it just returns the same spent token via grecaptcha.getResponse()
+         * instead of asking the shopper to verify again. Resetting it after every submission forces a
+         * fresh token on the next attempt, whether that attempt succeeded or failed.
+         *
+         * @param {String} recaptchaId
+         */
+        function resetRecaptchaWidget(recaptchaId) {
+            if (!config.recaptcha || !config.recaptcha.enabled || !recaptchaId) {
+                return;
+            }
+
+            require([
+                'Magento_ReCaptchaFrontendUi/js/registry',
+                'Magento_ReCaptchaWebapiUi/js/webapiReCaptchaRegistry'
+            ], function (widgetRegistry, tokenRegistry) {
+                var index = widgetRegistry.ids().indexOf(recaptchaId),
+                    widgetId = index !== -1 ? widgetRegistry.captchaList()[index] : null;
+
+                delete tokenRegistry.tokens[recaptchaId];
+
+                if (widgetId === null || typeof grecaptcha === 'undefined' || typeof grecaptcha.reset !== 'function') {
+                    return;
+                }
+
+                grecaptcha.reset(widgetId);
+            });
         }
 
         function syncFileName() {
@@ -220,6 +251,8 @@ define([
                 }).fail(function (jqXHR) {
                     showStep('upload');
                     showError(resultsRenderer.getAjaxErrorMessage(jqXHR, $t('Upload failed. Please try again.')));
+                }).always(function () {
+                    resetRecaptchaWidget(recaptchaId);
                 });
             });
         }
@@ -302,6 +335,8 @@ define([
                 }).fail(function () {
                     showStep('results');
                     showError($t('We could not add the products. Please try again.'));
+                }).always(function () {
+                    resetRecaptchaWidget(recaptchaId);
                 });
             });
         }

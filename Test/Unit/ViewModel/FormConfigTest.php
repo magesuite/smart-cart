@@ -17,7 +17,8 @@ class FormConfigTest extends \PHPUnit\Framework\TestCase
             $this->createMock(\Magento\Framework\Data\Form\FormKey::class),
             $this->createMock(\Magento\Framework\UrlInterface::class),
             $this->configuration,
-            $this->createMock(\Magento\Framework\View\LayoutInterface::class)
+            $this->createMock(\Magento\Framework\View\LayoutInterface::class),
+            $this->createMock(\Magento\ReCaptchaUi\Model\IsCaptchaEnabledInterface::class)
         );
     }
 

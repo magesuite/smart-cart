@@ -16,6 +16,7 @@ class AddItems extends \Magento\Backend\App\Action implements
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
         protected \MageSuite\SmartCart\Model\Ajax\RequestedItemsResolver $requestedItemsResolver,
         protected \MageSuite\SmartCart\Model\Admin\AdminOrderItemsFiller $adminOrderItemsFiller,
+        protected \MageSuite\SmartCart\Model\Admin\AdminOrderStoreEmulator $adminOrderStoreEmulator,
         protected \Psr\Log\LoggerInterface $logger
     ) {
         parent::__construct($context);
@@ -41,6 +42,8 @@ class AddItems extends \Magento\Backend\App\Action implements
         }
 
         try {
+            $this->adminOrderStoreEmulator->emulateSelectedOrderStore();
+
             $matchResults = $this->requestedItemsResolver->resolve($this->getRequest());
 
             if (empty($matchResults)) {

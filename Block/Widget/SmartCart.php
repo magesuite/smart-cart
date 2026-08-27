@@ -13,7 +13,7 @@ class SmartCart extends \Magento\Framework\View\Element\Template implements \Mag
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
         protected \MageSuite\SmartCart\ViewModel\FormConfig $formConfig,
         protected \Magento\Framework\Serialize\Serializer\Json $json,
-        protected \Magento\Customer\Model\Session $customerSession,
+        protected \Magento\Framework\App\Http\Context $httpContext,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -34,7 +34,8 @@ class SmartCart extends \Magento\Framework\View\Element\Template implements \Mag
             return false;
         }
 
-        return !$this->configuration->isCustomerLoginRequired() || $this->customerSession->isLoggedIn();
+        return !$this->configuration->isCustomerLoginRequired()
+            || (bool) $this->httpContext->getValue(\Magento\Customer\Model\Context::CONTEXT_AUTH);
     }
 
     public function getFormConfig(): \MageSuite\SmartCart\ViewModel\FormConfig

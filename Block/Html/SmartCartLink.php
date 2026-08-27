@@ -10,7 +10,7 @@ class SmartCartLink extends \Magento\Framework\View\Element\Html\Link\Current
         \Magento\Framework\View\Element\Template\Context $context,
         \Magento\Framework\App\DefaultPathInterface $defaultPath,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
-        protected \Magento\Customer\Model\Session $customerSession,
+        protected \Magento\Framework\App\Http\Context $httpContext,
         array $data = []
     ) {
         parent::__construct($context, $defaultPath, $data);
@@ -31,6 +31,7 @@ class SmartCartLink extends \Magento\Framework\View\Element\Html\Link\Current
             return false;
         }
 
-        return !$this->configuration->isCustomerLoginRequired() || $this->customerSession->isLoggedIn();
+        return !$this->configuration->isCustomerLoginRequired()
+            || (bool) $this->httpContext->getValue(\Magento\Customer\Model\Context::CONTEXT_AUTH);
     }
 }

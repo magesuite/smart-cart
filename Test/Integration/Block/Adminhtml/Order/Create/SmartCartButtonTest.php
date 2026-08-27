@@ -11,7 +11,7 @@ class SmartCartButtonTest extends \Magento\TestFramework\TestCase\AbstractBacken
     #[\Magento\TestFramework\Fixture\Config('smartcart/general/enabled', '1')]
     public function testRendersTriggerAndModalWiringForAnAuthorizedAdmin(): void
     {
-        $html = $this->createBlock()->toHtml();
+        $html = html_entity_decode($this->createBlock()->toHtml(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         $this->assertStringContainsString('data-role="open"', $html);
         $this->assertStringContainsString('data-role="upload-btn"', $html);
