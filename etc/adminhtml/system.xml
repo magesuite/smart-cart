@@ -15,6 +15,16 @@
                     <label>Enabled</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
+                <field id="require_customer_login" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Require Customer Login</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>When enabled, the storefront widget, upload page and AJAX endpoints are available only to logged-in customers.</comment>
+                </field>
+                <field id="admin_only" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Admin Order Create Only</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>When enabled, Smart Cart is disabled on the storefront entirely; it remains available to administrators from the admin New Order page.</comment>
+                </field>
             </group>
             <group id="providers" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
                 <label>AI Providers</label>
@@ -138,6 +148,40 @@
                     <label>Max Items Per Add-to-Cart Request</label>
                     <comment>Caps how many line items a single "add selected to cart" request may submit, so a guest cannot force excessive catalog lookups with an oversized items payload.</comment>
                     <validate>validate-digits</validate>
+                </field>
+                <field id="backpressure_enabled" translate="label comment" type="select" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Rate Limiting for File Upload</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Uses the same sliding-window rate limiter as Stores &gt; Configuration &gt; Sales &gt; Rate limiting (sales/backpressure), requiring a Redis backpressure logger to be configured in app/etc/env.php. Independent from the "Max Requests Per Minute" limit above.</comment>
+                </field>
+                <field id="backpressure_limit" translate="label comment" type="text" sortOrder="51" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Requests Limit Per Authenticated Customer</label>
+                    <depends>
+                        <field id="backpressure_enabled">1</field>
+                    </depends>
+                    <validate>validate-digits</validate>
+                </field>
+                <field id="backpressure_guest_limit" translate="label comment" type="text" sortOrder="52" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Requests Limit Per Guest (by IP)</label>
+                    <depends>
+                        <field id="backpressure_enabled">1</field>
+                    </depends>
+                    <validate>validate-digits</validate>
+                </field>
+                <field id="backpressure_period" translate="label" type="select" sortOrder="53" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Counter Resets In A</label>
+                    <source_model>Magento\Quote\Model\Backpressure\Config\PeriodSource</source_model>
+                    <depends>
+                        <field id="backpressure_enabled">1</field>
+                    </depends>
+                </field>
+            </group>
+        </section>
+        <section id="recaptcha_frontend">
+            <group id="type_for">
+                <field id="smart_cart" translate="label" type="select" sortOrder="220" showInDefault="1" showInWebsite="1" showInStore="0" canRestore="1">
+                    <label>Enable for Smart Cart</label>
+                    <source_model>Magento\ReCaptchaAdminUi\Model\OptionSource\Type</source_model>
                 </field>
             </group>
         </section>

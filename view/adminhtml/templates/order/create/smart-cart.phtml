@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \MageSuite\SmartCart\Block\Adminhtml\Order\Create\SmartCartButton $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+if (!$block->isEnabled()) {
+    return '';
+}
+
+$uid = 'smart-cart-admin-' . uniqid();
+?>
+<div class="smart-cart-widget" id="<?= $escaper->escapeHtmlAttr($uid) ?>"
+     data-mage-init='<?= $escaper->escapeHtmlAttr($block->getInitDataForJS()) ?>'>
+    <button type="button" class="smart-cart-widget__trigger" data-role="open">
+        <span><?= $escaper->escapeHtml(__('Fill Items From File')) ?></span>
+    </button>
+
+    <div class="smart-cart-modal" data-role="modal" style="display:none;">
+        <div class="smart-cart-modal__step" data-role="upload-step">
+            <p class="smart-cart-modal__intro">
+                <?= $escaper->escapeHtml(__(
+                    'Upload a PDF or a photo of an invoice or an order confirmation. We will read the items so you can review and add them to this order.'
+                )) ?>
+            </p>
+            <label class="smart-cart-modal__dropzone" for="<?= $escaper->escapeHtmlAttr($uid) ?>-file">
+                <span class="smart-cart-modal__dropzone-title">
+                    <?= $escaper->escapeHtml(__('Choose a file or drop it here')) ?>
+                </span>
+                <span class="smart-cart-modal__dropzone-hint" data-role="file-name">
+                    <?= $escaper->escapeHtml(__(
+                        'Allowed types: %1. Maximum size: %2 MB.',
+                        $block->getAllowedExtensionsLabel(),
+                        $block->getMaxFileSizeMb()
+                    )) ?>
+                </span>
+                <input type="file"
+                       class="smart-cart-modal__file"
+                       id="<?= $escaper->escapeHtmlAttr($uid) ?>-file"
+                       data-role="file"
+                       accept="<?= $escaper->escapeHtmlAttr($block->getAcceptAttribute()) ?>"/>
+            </label>
+            <div class="actions-toolbar smart-cart-modal__actions">
+                <div class="primary">
+                    <button type="button" class="action-primary" data-role="upload-btn">
+                        <span><?= $escaper->escapeHtml(__('Upload')) ?></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="smart-cart-modal__loader" data-role="loader" style="display:none;">
+            <span class="smart-cart-modal__spinner" aria-hidden="true"></span>
+            <p data-role="loader-text"><?= $escaper->escapeHtml(__('Reading your file, this can take a moment…')) ?></p>
+        </div>
+
+        <div class="smart-cart-modal__step" data-role="results-step" style="display:none;">
+            <p class="smart-cart-modal__intro">
+                <?= $escaper->escapeHtml(__('Review the products we found and uncheck anything you do not want.')) ?>
+            </p>
+            <div class="smart-cart-modal__list" data-role="rows"></div>
+            <div class="smart-cart-modal__unmatched message notice" data-role="unmatched" style="display:none;"></div>
+            <div class="actions-toolbar smart-cart-modal__actions">
+                <div class="primary">
+                    <button type="button" class="action-primary" data-role="add-btn">
+                        <span><?= $escaper->escapeHtml(__('Add selected to order')) ?></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="smart-cart-modal__error message error" data-role="error" style="display:none;"></div>
+    </div>
+</div>

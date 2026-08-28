@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 /** @var \MageSuite\SmartCart\ViewModel\FormConfig $viewModel */
 $viewModel = $block->getData('view_model');
+$uid = 'smart-cart-page-' . uniqid();
 ?>
 <div class="smart-cart" data-role="upload-form">
     <p class="smart-cart__intro">
@@ -74,6 +75,11 @@ $viewModel = $block->getData('view_model');
                    capture="environment"/>
         </div>
         <?php endif; ?>
+        <?php if ($viewModel->isRecaptchaEnabled()): ?>
+        <div class="smart-cart-modal__recaptcha">
+            <?= /* @noEscape */ $viewModel->getRecaptchaHtml($viewModel->getUploadRecaptchaId($uid)) ?>
+        </div>
+        <?php endif; ?>
         <div class="actions-toolbar smart-cart-modal__actions">
             <div class="primary">
                 <button type="button" class="cs-button cs-button--primary cs-button--icon-right cs-smartcart__button" data-role="upload-btn">
@@ -95,6 +101,11 @@ $viewModel = $block->getData('view_model');
         </p>
         <div class="smart-cart-modal__list" data-role="rows"></div>
         <div class="smart-cart-modal__unmatched message notice" data-role="unmatched" style="display:none;"></div>
+        <?php if ($viewModel->isRecaptchaEnabled()): ?>
+        <div class="smart-cart-modal__recaptcha">
+            <?= /* @noEscape */ $viewModel->getRecaptchaHtml($viewModel->getAddToCartRecaptchaId($uid)) ?>
+        </div>
+        <?php endif; ?>
         <div class="actions-toolbar smart-cart-modal__actions">
             <div class="secondary">
                 <button type="button" class="smart-cart-modal__restart-btn" data-role="restart-btn">
@@ -120,7 +131,12 @@ $viewModel = $block->getData('view_model');
                 "extractUrl": "<?= $escaper->escapeJs($viewModel->getExtractUrl()) ?>",
                 "addToCartUrl": "<?= $escaper->escapeJs($viewModel->getAddToCartUrl()) ?>",
                 "formKey": "<?= $escaper->escapeJs($viewModel->getFormKey()) ?>",
-                "fileField": "<?= $escaper->escapeJs($viewModel->getFileFieldName()) ?>"
+                "fileField": "<?= $escaper->escapeJs($viewModel->getFileFieldName()) ?>",
+                "recaptcha": {
+                    "enabled": <?= $viewModel->isRecaptchaEnabled() ? 'true' : 'false' ?>,
+                    "uploadId": "<?= $escaper->escapeJs($viewModel->getUploadRecaptchaId($uid)) ?>",
+                    "addToCartId": "<?= $escaper->escapeJs($viewModel->getAddToCartRecaptchaId($uid)) ?>"
+                }
             }
         }
     }

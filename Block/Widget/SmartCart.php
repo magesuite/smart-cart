@@ -13,6 +13,7 @@ class SmartCart extends \Magento\Framework\View\Element\Template implements \Mag
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
         protected \MageSuite\SmartCart\ViewModel\FormConfig $formConfig,
         protected \Magento\Framework\Serialize\Serializer\Json $json,
+        protected \Magento\Framework\App\Http\Context $httpContext,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -29,7 +30,12 @@ class SmartCart extends \Magento\Framework\View\Element\Template implements \Mag
 
     public function isEnabled(): bool
     {
-        return $this->configuration->isEnabled();
+        if (!$this->configuration->isFrontendEnabled()) {
+            return false;
+        }
+
+        return !$this->configuration->isCustomerLoginRequired()
+            || (bool) $this->httpContext->getValue(\Magento\Customer\Model\Context::CONTEXT_AUTH);
     }
 
     public function getFormConfig(): \MageSuite\SmartCart\ViewModel\FormConfig
@@ -61,9 +67,35 @@ class SmartCart extends \Magento\Framework\View\Element\Template implements \Mag
                     'formKey' => $this->formConfig->getFormKey(),
                     'fileField' => $this->formConfig->getFileFieldName(),
                     'title' => $this->getModalTitle(),
+                    'preferCookieFormKey' => true,
+                    'recaptcha' => [
+                        'enabled' => $this->isRecaptchaEnabled(),
+                        'uploadId' => $this->getUploadRecaptchaId($uid),
+                        'addToCartId' => $this->getAddToCartRecaptchaId($uid),
+                    ],
                 ],
             ],
         ]);
+    }
+
+    public function isRecaptchaEnabled(): bool
+    {
+        return $this->formConfig->isRecaptchaEnabled();
+    }
+
+    public function getUploadRecaptchaId(string $uid): string
+    {
+        return $this->formConfig->getUploadRecaptchaId($uid);
+    }
+
+    public function getAddToCartRecaptchaId(string $uid): string
+    {
+        return $this->formConfig->getAddToCartRecaptchaId($uid);
+    }
+
+    public function getRecaptchaHtml(string $recaptchaId): string
+    {
+        return $this->formConfig->getRecaptchaHtml($recaptchaId);
     }
 
     public function getButtonIconHtml(): string

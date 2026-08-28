@@ -66,6 +66,11 @@ $uid = 'smart-cart-' . uniqid();
                        capture="environment"/>
             </div>
             <?php endif; ?>
+            <?php if ($block->isRecaptchaEnabled()): ?>
+            <div class="smart-cart-modal__recaptcha">
+                <?= /* @noEscape */ $block->getRecaptchaHtml($block->getUploadRecaptchaId($uid)) ?>
+            </div>
+            <?php endif; ?>
             <div class="actions-toolbar smart-cart-modal__actions">
                 <div class="primary">
                     <button type="button" class="cs-button cs-button--primary cs-button--icon-right cs-smartcart__button" data-role="upload-btn">
@@ -87,6 +92,11 @@ $uid = 'smart-cart-' . uniqid();
             </p>
             <div class="smart-cart-modal__list" data-role="rows"></div>
             <div class="smart-cart-modal__unmatched message notice" data-role="unmatched" style="display:none;"></div>
+            <?php if ($block->isRecaptchaEnabled()): ?>
+            <div class="smart-cart-modal__recaptcha">
+                <?= /* @noEscape */ $block->getRecaptchaHtml($block->getAddToCartRecaptchaId($uid)) ?>
+            </div>
+            <?php endif; ?>
             <div class="actions-toolbar smart-cart-modal__actions">
                 <div class="primary">
                     <button type="button" class="cs-button cs-button--primary cs-button--icon-right cs-smartcart__button" data-role="add-btn">

@@ -12,9 +12,9 @@ class Extract implements
         protected \Magento\Framework\App\RequestInterface $request,
         protected \Magento\Framework\Controller\ResultFactory $resultFactory,
         protected \Magento\Framework\Data\Form\FormKey\Validator $formKeyValidator,
+        protected \Magento\Customer\Model\Session $customerSession,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
-        protected \MageSuite\SmartCart\Model\Ajax\ExtractionResultBuilder $extractionResultBuilder,
-        protected \Psr\Log\LoggerInterface $logger
+        protected \MageSuite\SmartCart\Model\Ajax\ExtractRequestHandler $extractRequestHandler
     ) {
     }
 
@@ -22,35 +22,15 @@ class Extract implements
     {
         $result = $this->resultFactory->create(\Magento\Framework\Controller\ResultFactory::TYPE_JSON);
 
-        if (!$this->configuration->isEnabled()) {
+        if (!$this->configuration->isFrontendEnabled()) {
             throw new \Magento\Framework\Exception\NotFoundException(__('Page not found.'));
         }
 
-        try {
-            $payload = $this->extractionResultBuilder->build($this->request);
-            $payload['success'] = true;
-
-            if (empty($payload['items'])) {
-                $payload['message'] = (string) __(
-                    'We could not match any products from your file. Please try a clearer file.'
-                );
-            }
-
-            return $result->setData($payload);
-        } catch (\MageSuite\SmartCart\Model\Throttle\ThrottleLimitExceededException $exception) {
-            $result->setHttpResponseCode(429);
-
-            return $result->setData(['success' => false, 'message' => $exception->getMessage()]);
-        } catch (\Magento\Framework\Exception\LocalizedException $exception) {
-            return $result->setData(['success' => false, 'message' => $exception->getMessage()]);
-        } catch (\Throwable $exception) {
-            $this->logger->error('Smart Cart extract failed: ' . $exception->getMessage(), ['exception' => $exception]);
-
-            return $result->setData([
-                'success' => false,
-                'message' => (string) __('Sorry, we could not process your file. Please try again.'),
-            ]);
+        if ($this->configuration->isCustomerLoginRequired() && !$this->customerSession->isLoggedIn()) {
+            return $result->setData(['success' => false, 'message' => (string) __('Please log in to use Smart Cart.')]);
         }
+
+        return $this->extractRequestHandler->handle($this->request, $this, $result);
     }
 
     public function createCsrfValidationException(

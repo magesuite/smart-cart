@@ -7,6 +7,8 @@ namespace MageSuite\SmartCart\Helper;
 class Configuration
 {
     protected const string XML_PATH_ENABLED = 'smartcart/general/enabled';
+    protected const string XML_PATH_REQUIRE_CUSTOMER_LOGIN = 'smartcart/general/require_customer_login';
+    protected const string XML_PATH_ADMIN_ONLY = 'smartcart/general/admin_only';
     protected const string XML_PATH_PROVIDER = 'smartcart/providers/provider';
     protected const string XML_PATH_PROMPT = 'smartcart/extraction/prompt';
     protected const string XML_PATH_PDF_RESOLUTION = 'smartcart/extraction/pdf_resolution';
@@ -19,6 +21,10 @@ class Configuration
     protected const string XML_PATH_MAX_REQUESTS_PER_MINUTE = 'smartcart/throttle/max_requests_per_minute';
     protected const string XML_PATH_MAX_CONCURRENT = 'smartcart/throttle/max_concurrent';
     protected const string XML_PATH_MAX_ITEMS_PER_REQUEST = 'smartcart/throttle/max_items_per_request';
+    protected const string XML_PATH_BACKPRESSURE_ENABLED = 'smartcart/throttle/backpressure_enabled';
+    protected const string XML_PATH_BACKPRESSURE_LIMIT = 'smartcart/throttle/backpressure_limit';
+    protected const string XML_PATH_BACKPRESSURE_GUEST_LIMIT = 'smartcart/throttle/backpressure_guest_limit';
+    protected const string XML_PATH_BACKPRESSURE_PERIOD = 'smartcart/throttle/backpressure_period';
 
     public function __construct(
         protected \Magento\Framework\App\Config\ScopeConfigInterface $scopeConfig
@@ -29,6 +35,37 @@ class Configuration
     {
         return $this->scopeConfig->isSetFlag(
             self::XML_PATH_ENABLED,
+            \Magento\Store\Model\ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+    }
+
+    public function isFrontendEnabled(?int $storeId = null): bool
+    {
+        return $this->isEnabled($storeId) && !$this->isAdminOnlyModeEnabled($storeId);
+    }
+
+    public function isEnabledForAdmin(): bool
+    {
+        return $this->scopeConfig->isSetFlag(
+            self::XML_PATH_ENABLED,
+            \Magento\Framework\App\Config\ScopeConfigInterface::SCOPE_TYPE_DEFAULT
+        );
+    }
+
+    public function isCustomerLoginRequired(?int $storeId = null): bool
+    {
+        return $this->scopeConfig->isSetFlag(
+            self::XML_PATH_REQUIRE_CUSTOMER_LOGIN,
+            \Magento\Store\Model\ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+    }
+
+    public function isAdminOnlyModeEnabled(?int $storeId = null): bool
+    {
+        return $this->scopeConfig->isSetFlag(
+            self::XML_PATH_ADMIN_ONLY,
             \Magento\Store\Model\ScopeInterface::SCOPE_STORE,
             $storeId
         );
@@ -111,6 +148,30 @@ class Configuration
         $maxItems = (int) $this->getValue(self::XML_PATH_MAX_ITEMS_PER_REQUEST, $storeId);
 
         return $maxItems > 0 ? $maxItems : 100;
+    }
+
+    public function isBackpressureEnabled(?int $storeId = null): bool
+    {
+        return $this->scopeConfig->isSetFlag(
+            self::XML_PATH_BACKPRESSURE_ENABLED,
+            \Magento\Store\Model\ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+    }
+
+    public function getBackpressureLimit(?int $storeId = null): int
+    {
+        return (int) $this->getValue(self::XML_PATH_BACKPRESSURE_LIMIT, $storeId);
+    }
+
+    public function getBackpressureGuestLimit(?int $storeId = null): int
+    {
+        return (int) $this->getValue(self::XML_PATH_BACKPRESSURE_GUEST_LIMIT, $storeId);
+    }
+
+    public function getBackpressurePeriod(?int $storeId = null): int
+    {
+        return (int) $this->getValue(self::XML_PATH_BACKPRESSURE_PERIOD, $storeId);
     }
 
     protected function getValue(string $path, ?int $storeId): mixed

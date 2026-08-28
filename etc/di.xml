@@ -51,4 +51,12 @@
             <argument name="providerConfiguration" xsi:type="object">MageSuite\SmartCart\Helper\Configuration\Providers\OpenRouterConfiguration</argument>
         </arguments>
     </type>
+
+    <type name="Magento\Framework\App\Backpressure\SlidingWindow\CompositeLimitConfigManager">
+        <arguments>
+            <argument name="configs" xsi:type="array">
+                <item name="smartcart_upload" xsi:type="object">MageSuite\SmartCart\Model\Backpressure\ExtractLimitConfigManager</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

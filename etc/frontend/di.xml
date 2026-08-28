@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="MageSuite\SmartCart\Controller\Ajax\Extract">
+        <plugin name="smart_cart_enforce_recaptcha_extract"
+                type="MageSuite\SmartCart\Plugin\Controller\Ajax\Extract\EnforceRecaptcha"
+                sortOrder="10"/>
+    </type>
+    <type name="MageSuite\SmartCart\Controller\Ajax\AddToCart">
+        <plugin name="smart_cart_enforce_recaptcha_add_to_cart"
+                type="MageSuite\SmartCart\Plugin\Controller\Ajax\AddToCart\EnforceRecaptcha"
+                sortOrder="10"/>
+    </type>
+    <type name="MageSuite\SmartCart\Controller\Upload\Index">
+        <plugin name="smart_cart_enforce_recaptcha_upload"
+                type="MageSuite\SmartCart\Plugin\Controller\Upload\Index\EnforceRecaptcha"
+                sortOrder="10"/>
+    </type>
+</config>

@@ -13,11 +13,14 @@ class FormConfig implements \Magento\Framework\View\Element\Block\ArgumentInterf
      */
     protected const array CAMERA_CAPTURE_EXTENSIONS = ['jpg', 'jpeg'];
 
+    public const string RECAPTCHA_KEY = 'smart_cart';
+
     public function __construct(
         protected \Magento\Framework\Data\Form\FormKey $formKey,
         protected \Magento\Framework\UrlInterface $urlBuilder,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
-        protected \Magento\Framework\View\LayoutInterface $layout
+        protected \Magento\Framework\View\LayoutInterface $layout,
+        protected \Magento\ReCaptchaUi\Model\IsCaptchaEnabledInterface $isCaptchaEnabled
     ) {
     }
 
@@ -93,6 +96,43 @@ class FormConfig implements \Magento\Framework\View\Element\Block\ArgumentInterf
                     'alt_text' => (string) __('Submit'),
                     'inlined' => true,
                     'lazy_loaded' => true,
+                ],
+            ]
+        )->toHtml();
+    }
+
+    public function isRecaptchaEnabled(): bool
+    {
+        return $this->isCaptchaEnabled->isCaptchaEnabledFor(self::RECAPTCHA_KEY);
+    }
+
+    public function getUploadRecaptchaId(string $uid): string
+    {
+        return $uid . '-recaptcha-upload';
+    }
+
+    public function getAddToCartRecaptchaId(string $uid): string
+    {
+        return $uid . '-recaptcha-add';
+    }
+
+    public function getRecaptchaHtml(string $recaptchaId): string
+    {
+        return $this->layout->createBlock(
+            \Magento\ReCaptchaUi\Block\ReCaptcha::class,
+            '',
+            [
+                'data' => [
+                    'template' => 'Magento_ReCaptchaFrontendUi::recaptcha.phtml',
+                    'recaptcha_for' => self::RECAPTCHA_KEY,
+                    'recaptcha_id' => $recaptchaId,
+                    'jsLayout' => [
+                        'components' => [
+                            'recaptcha' => [
+                                'component' => 'Magento_ReCaptchaWebapiUi/js/webapiReCaptcha',
+                            ],
+                        ],
+                    ],
                 ],
             ]
         )->toHtml();
