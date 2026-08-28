@@ -5,12 +5,12 @@
     "homepage": "https://creativestyle.de",
     "license": "OSL-3.0",
     "require": {
-        "magento/module-re-captcha-ui": "^1.1",
-        "magento/module-re-captcha-admin-ui": "^1.1",
-        "magento/module-re-captcha-frontend-ui": "^1.1",
-        "magento/module-re-captcha-webapi-ui": "^1.1",
-        "magento/module-re-captcha-validation-api": "^1.1",
-        "magento/module-re-captcha-validation": "^1.1"
+        "magento/module-re-captcha-ui": "*",
+        "magento/module-re-captcha-admin-ui": "*",
+        "magento/module-re-captcha-frontend-ui": "*",
+        "magento/module-re-captcha-webapi-ui": "*",
+        "magento/module-re-captcha-validation-api": "*",
+        "magento/module-re-captcha-validation": "*"
     },
     "autoload": {
         "files": [
