@@ -7,6 +7,7 @@ namespace MageSuite\SmartCart\Model\Matching;
 class ProductNameLookup
 {
     protected const int MAX_CANDIDATES = 20;
+    protected const array LOOKUP_ATTRIBUTES = ['name', 'sku'];
 
     public function __construct(
         protected \Magento\Catalog\Model\ResourceModel\Product\CollectionFactory $productCollectionFactory,
@@ -22,14 +23,20 @@ class ProductNameLookup
             return null;
         }
 
-        return $this->findProductIdByField('name', $nameTokens, $variant, $websiteId)
-            ?? $this->findProductIdByField('sku', $nameTokens, $variant, $websiteId);
+        foreach (self::LOOKUP_ATTRIBUTES as $attribute) {
+            $candidates = $this->loadCandidates($attribute, $nameTokens, $websiteId);
+            $productId = $this->resolveFromCandidates($candidates, $variant);
+
+            if ($productId !== null) {
+                return $productId;
+            }
+        }
+
+        return null;
     }
 
-    protected function findProductIdByField(string $attribute, array $nameTokens, ?string $variant, int $websiteId): ?int
+    protected function resolveFromCandidates(array $candidates, ?string $variant): ?int
     {
-        $candidates = $this->loadCandidates($attribute, $nameTokens, $websiteId);
-
         if (count($candidates) === 1) {
             return (int) $candidates[0]->getId();
         }
