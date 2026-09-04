@@ -19,12 +19,11 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
 
     public function __construct(
         protected \Magento\Catalog\Api\ProductRepositoryInterface $productRepository,
-        protected \Magento\Catalog\Model\ResourceModel\Product\CollectionFactory $productCollectionFactory,
         protected \MageSuite\SmartCart\Model\Data\MatchResultFactory $matchResultFactory,
         protected \Magento\Store\Model\StoreManagerInterface $storeManager,
         protected \MageSuite\SmartCart\Model\Configurable\ConfigurableResolver $configurableResolver,
         protected \Magento\Catalog\Api\ProductCustomOptionRepositoryInterface $customOptionRepository,
-        protected \MageSuite\SmartCart\Model\Matching\Tokenizer $tokenizer
+        protected \MageSuite\SmartCart\Model\Matching\ProductNameLookup $productNameLookup
     ) {
     }
 
@@ -97,13 +96,13 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         $sku = $lineItem->getSku();
 
         if ($sku === null) {
-            return $this->matchByName($lineItem->getName());
+            return $this->matchByName($lineItem);
         }
 
         $product = $this->findProductBySku($sku);
 
         if ($product === null) {
-            return $this->matchByName($lineItem->getName());
+            return $this->matchByName($lineItem);
         }
 
         return $this->isAddable($product) ? $product : null;
@@ -118,13 +117,19 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         }
     }
 
-    protected function matchByName(?string $name): ?\Magento\Catalog\Api\Data\ProductInterface
+    protected function matchByName(\MageSuite\SmartCart\Model\Data\LineItem $lineItem): ?\Magento\Catalog\Api\Data\ProductInterface
     {
+        $name = $lineItem->getName();
+
         if ($name === null) {
             return null;
         }
 
-        $productId = $this->findProductIdByTerm($name);
+        $productId = $this->productNameLookup->findProductId(
+            $name,
+            $lineItem->getVariant(),
+            $this->getCurrentWebsiteId()
+        );
 
         if ($productId === null) {
             return null;
@@ -137,61 +142,6 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         }
 
         return $this->isAddable($product) ? $product : null;
-    }
-
-    protected function findProductIdByTerm(string $term): ?int
-    {
-        $tokens = $this->significantTokens($term);
-
-        if (empty($tokens)) {
-            return null;
-        }
-
-        $collection = $this->productCollectionFactory->create();
-        $collection->addWebsiteFilter($this->getCurrentWebsiteId());
-        $collection->addAttributeToFilter(
-            'status',
-            \Magento\Catalog\Model\Product\Attribute\Source\Status::STATUS_ENABLED
-        );
-        $collection->addAttributeToFilter(
-            'visibility',
-            ['neq' => \Magento\Catalog\Model\Product\Visibility::VISIBILITY_NOT_VISIBLE]
-        );
-
-        foreach ($tokens as $token) {
-            $this->filterCollectionByToken($collection, $token);
-        }
-
-        $collection->setPageSize(1);
-
-        $productId = (int) $collection->getFirstItem()->getId();
-
-        return $productId > 0 ? $productId : null;
-    }
-
-    protected function significantTokens(string $term): array
-    {
-        $tokens = $this->tokenizer->tokenize($term);
-        $longTokens = array_values(array_filter($tokens, static fn (string $token): bool => mb_strlen($token) >= 2));
-
-        return empty($longTokens) ? $tokens : $longTokens;
-    }
-
-    protected function filterCollectionByToken(
-        \Magento\Catalog\Model\ResourceModel\Product\Collection $collection,
-        string $token
-    ): void {
-        $likeToken = '%' . $this->escapeLikeWildcards($token) . '%';
-
-        $collection->addAttributeToFilter([
-            ['attribute' => 'name', 'like' => $likeToken],
-            ['attribute' => 'sku', 'like' => $likeToken],
-        ]);
-    }
-
-    protected function escapeLikeWildcards(string $term): string
-    {
-        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term);
     }
 
     protected function isAddable(\Magento\Catalog\Api\Data\ProductInterface $product): bool

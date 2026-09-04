@@ -41,7 +41,7 @@ class ConfigurableResolver
             return null;
         }
 
-        $tokens = $this->tokenizer->tokenize($hint);
+        $tokens = $this->tokenizer->tokenizeMergingApostrophes($hint);
 
         if (empty($tokens)) {
             return null;
@@ -98,7 +98,7 @@ class ConfigurableResolver
         $matchedValues = [];
 
         foreach ($options as $option) {
-            $labelTokens = $this->tokenizer->tokenize((string) ($option['label'] ?? ''));
+            $labelTokens = $this->tokenizer->tokenizeMergingApostrophes((string) ($option['label'] ?? ''));
 
             if (empty($labelTokens) || !$this->containsPhrase($tokens, $labelTokens)) {
                 continue;
