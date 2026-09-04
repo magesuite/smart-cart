@@ -20,6 +20,13 @@ class LineItem extends \Magento\Framework\DataObject
         return $name === null || $name === '' ? null : (string) $name;
     }
 
+    public function getVariant(): ?string
+    {
+        $variant = $this->getData('variant');
+
+        return $variant === null || $variant === '' ? null : (string) $variant;
+    }
+
     public function getQuantity(): float
     {
         $quantity = (float) $this->getData('quantity');

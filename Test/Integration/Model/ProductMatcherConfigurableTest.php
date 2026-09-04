@@ -261,6 +261,33 @@ class ProductMatcherConfigurableTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($result->getProduct());
     }
 
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'variant-shirt-small', 'price' => 25],
+        'child'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Attribute::class,
+        ['options' => ['Small', 'Large']],
+        'attribute'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\ConfigurableProduct\Test\Fixture\Product::class,
+        ['sku' => 'shirt-configurable', 'name' => 'Cotton Shirt', '_options' => ['$attribute$'], '_links' => ['$child$']],
+        'configurable'
+    )]
+    public function testResolvesVariantFromSeparateVariantFieldWhenNameHasNoSizeWords(): void
+    {
+        $result = $this->productMatcher->match(
+            $this->lineItem(['name' => 'Cotton Shirt', 'variant' => 'Small'])
+        );
+
+        $this->assertTrue($result->isMatched());
+        $this->assertTrue($result->isConfigurable());
+        $this->assertSame('variant-shirt-small', $result->getProduct()->getSku());
+        $this->assertSame('shirt-configurable', $result->getConfigurableSelection()->getParentProduct()->getSku());
+    }
+
     protected function lineItem(array $data): \MageSuite\SmartCart\Model\Data\LineItem
     {
         return $this->lineItemFactory->create(['data' => $data]);

@@ -23,7 +23,8 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         protected \MageSuite\SmartCart\Model\Data\MatchResultFactory $matchResultFactory,
         protected \Magento\Store\Model\StoreManagerInterface $storeManager,
         protected \MageSuite\SmartCart\Model\Configurable\ConfigurableResolver $configurableResolver,
-        protected \Magento\Catalog\Api\ProductCustomOptionRepositoryInterface $customOptionRepository
+        protected \Magento\Catalog\Api\ProductCustomOptionRepositoryInterface $customOptionRepository,
+        protected \MageSuite\SmartCart\Model\Matching\Tokenizer $tokenizer
     ) {
     }
 
@@ -79,7 +80,9 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
             return null;
         }
 
-        $hint = trim(($lineItem->getSku() ?? '') . ' ' . ($lineItem->getName() ?? ''));
+        $hint = trim(
+            ($lineItem->getSku() ?? '') . ' ' . ($lineItem->getName() ?? '') . ' ' . ($lineItem->getVariant() ?? '')
+        );
         $variant = $this->configurableResolver->findVariantByHint($product, $hint, $this->getCurrentStoreId());
 
         if ($variant === null) {
@@ -138,7 +141,11 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
 
     protected function findProductIdByTerm(string $term): ?int
     {
-        $likeTerm = '%' . $this->escapeLikeWildcards($term) . '%';
+        $tokens = $this->significantTokens($term);
+
+        if (empty($tokens)) {
+            return null;
+        }
 
         $collection = $this->productCollectionFactory->create();
         $collection->addWebsiteFilter($this->getCurrentWebsiteId());
@@ -150,15 +157,36 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
             'visibility',
             ['neq' => \Magento\Catalog\Model\Product\Visibility::VISIBILITY_NOT_VISIBLE]
         );
-        $collection->addAttributeToFilter([
-            ['attribute' => 'name', 'like' => $likeTerm],
-            ['attribute' => 'sku', 'like' => $likeTerm],
-        ]);
+
+        foreach ($tokens as $token) {
+            $this->filterCollectionByToken($collection, $token);
+        }
+
         $collection->setPageSize(1);
 
         $productId = (int) $collection->getFirstItem()->getId();
 
         return $productId > 0 ? $productId : null;
+    }
+
+    protected function significantTokens(string $term): array
+    {
+        $tokens = $this->tokenizer->tokenize($term);
+        $longTokens = array_values(array_filter($tokens, static fn (string $token): bool => mb_strlen($token) >= 2));
+
+        return empty($longTokens) ? $tokens : $longTokens;
+    }
+
+    protected function filterCollectionByToken(
+        \Magento\Catalog\Model\ResourceModel\Product\Collection $collection,
+        string $token
+    ): void {
+        $likeToken = '%' . $this->escapeLikeWildcards($token) . '%';
+
+        $collection->addAttributeToFilter([
+            ['attribute' => 'name', 'like' => $likeToken],
+            ['attribute' => 'sku', 'like' => $likeToken],
+        ]);
     }
 
     protected function escapeLikeWildcards(string $term): string

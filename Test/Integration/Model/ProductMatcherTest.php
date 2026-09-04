@@ -201,6 +201,32 @@ class ProductMatcherTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($result->getProduct());
     }
 
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'reordered-shirt', 'name' => 'Blue Cotton Shirt'],
+        'product'
+    )]
+    public function testMatchesByNameWhenWordOrderDiffersFromCatalog(): void
+    {
+        $result = $this->productMatcher->match($this->lineItem(['name' => 'Cotton Shirt Blue']));
+
+        $this->assertTrue($result->isMatched());
+        $this->assertSame('reordered-shirt', $result->getProduct()->getSku());
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'decoy-poster', 'name' => 'Blue Ocean Poster'],
+        'decoy'
+    )]
+    public function testDoesNotMatchWhenOnlyOneWordOverlapsWithCatalogName(): void
+    {
+        $result = $this->productMatcher->match($this->lineItem(['name' => 'Blue Cotton Shirt']));
+
+        $this->assertFalse($result->isMatched());
+        $this->assertNull($result->getProduct());
+    }
+
     protected function lineItem(array $data): \MageSuite\SmartCart\Model\Data\LineItem
     {
         return $this->lineItemFactory->create(['data' => $data]);
