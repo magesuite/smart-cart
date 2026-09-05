@@ -6,12 +6,12 @@ namespace MageSuite\SmartCart\Model\Matching;
 
 class ProductNameLookup
 {
-    protected const int MAX_CANDIDATES = 20;
     protected const array LOOKUP_ATTRIBUTES = ['name', 'sku'];
 
     public function __construct(
         protected \Magento\Catalog\Model\ResourceModel\Product\CollectionFactory $productCollectionFactory,
-        protected \MageSuite\SmartCart\Model\Matching\Tokenizer $tokenizer
+        protected \MageSuite\SmartCart\Model\Matching\Tokenizer $tokenizer,
+        protected int $maxCandidates = 20
     ) {
     }
 
@@ -25,7 +25,7 @@ class ProductNameLookup
 
         foreach (self::LOOKUP_ATTRIBUTES as $attribute) {
             $candidates = $this->loadCandidates($attribute, $nameTokens, $websiteId);
-            $productId = $this->resolveFromCandidates($candidates, $variant);
+            $productId = $this->resolveFromCandidates($candidates, $variant, $nameTokens);
 
             if ($productId !== null) {
                 return $productId;
@@ -35,14 +35,14 @@ class ProductNameLookup
         return null;
     }
 
-    protected function resolveFromCandidates(array $candidates, ?string $variant): ?int
+    protected function resolveFromCandidates(array $candidates, ?string $variant, array $nameTokens): ?int
     {
         if (count($candidates) === 1) {
             return (int) $candidates[0]->getId();
         }
 
         if (count($candidates) > 1 && $variant !== null) {
-            return $this->narrowByVariant($candidates, $variant);
+            return $this->narrowByVariant($candidates, $variant, $nameTokens);
         }
 
         return null;
@@ -50,6 +50,21 @@ class ProductNameLookup
 
     protected function loadCandidates(string $attribute, array $tokens, int $websiteId): array
     {
+        $collection = $this->buildCollection($attribute, $tokens, $websiteId);
+        $totalMatches = $collection->getSize();
+
+        if ($totalMatches === 0 || $totalMatches > $this->maxCandidates) {
+            return [];
+        }
+
+        return array_values($collection->getItems());
+    }
+
+    protected function buildCollection(
+        string $attribute,
+        array $tokens,
+        int $websiteId
+    ): \Magento\Catalog\Model\ResourceModel\Product\Collection {
         $collection = $this->productCollectionFactory->create();
         $collection->addWebsiteFilter($websiteId);
         $collection->addAttributeToFilter(
@@ -65,14 +80,12 @@ class ProductNameLookup
             $collection->addAttributeToFilter($attribute, ['like' => '%' . $this->escapeLikeWildcards($token) . '%']);
         }
 
-        $collection->setPageSize(self::MAX_CANDIDATES);
-
-        return array_values($collection->getItems());
+        return $collection;
     }
 
-    protected function narrowByVariant(array $candidates, string $variant): ?int
+    protected function narrowByVariant(array $candidates, string $variant, array $nameTokens): ?int
     {
-        $variantTokens = $this->significantTokens($variant);
+        $variantTokens = $this->sorted($this->significantTokens($variant));
 
         if (empty($variantTokens)) {
             return null;
@@ -81,23 +94,26 @@ class ProductNameLookup
         $matches = array_values(array_filter(
             $candidates,
             fn (\Magento\Catalog\Api\Data\ProductInterface $candidate): bool
-                => $this->identifierContainsAllTokens($candidate, $variantTokens)
+                => $this->distinguishingTokens($candidate, $nameTokens) === $variantTokens
         ));
 
         return count($matches) === 1 ? (int) $matches[0]->getId() : null;
     }
 
-    protected function identifierContainsAllTokens(\Magento\Catalog\Api\Data\ProductInterface $product, array $tokens): bool
+    protected function distinguishingTokens(
+        \Magento\Catalog\Api\Data\ProductInterface $candidate,
+        array $nameTokens
+    ): array {
+        $candidateNameTokens = $this->significantTokens((string) $candidate->getName());
+
+        return $this->sorted(array_values(array_diff($candidateNameTokens, $nameTokens)));
+    }
+
+    protected function sorted(array $tokens): array
     {
-        $haystack = mb_strtolower($product->getName() . ' ' . $product->getSku());
+        sort($tokens);
 
-        foreach ($tokens as $token) {
-            if (!str_contains($haystack, $token)) {
-                return false;
-            }
-        }
-
-        return true;
+        return $tokens;
     }
 
     protected function significantTokens(string $term): array

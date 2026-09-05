@@ -36,6 +36,14 @@ class LineItem extends \Magento\Framework\DataObject
 
     public function getLabel(): string
     {
-        return $this->getName() ?? $this->getSku() ?? (string) __('Unknown item');
+        $name = $this->getName() ?? $this->getSku();
+
+        if ($name === null) {
+            return (string) __('Unknown item');
+        }
+
+        $variant = $this->getVariant();
+
+        return $variant === null ? $name : sprintf('%s / %s', $name, $variant);
     }
 }

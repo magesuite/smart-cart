@@ -58,6 +58,24 @@ class ProductMatcherVariantDisambiguationTest extends \PHPUnit\Framework\TestCas
         $this->assertNull($result->getProduct());
     }
 
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'tshirt-small', 'name' => 'T-Shirt Small'],
+        'small'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'tshirt-extra-large', 'name' => 'T-Shirt Extra Large'],
+        'extraLarge'
+    )]
+    public function testDoesNotMistakeExtraLargeForLargeVariant(): void
+    {
+        $result = $this->productMatcher->match($this->lineItem(['name' => 'T-Shirt', 'variant' => 'Large']));
+
+        $this->assertFalse($result->isMatched());
+        $this->assertNull($result->getProduct());
+    }
+
     protected function lineItem(array $data): \MageSuite\SmartCart\Model\Data\LineItem
     {
         return $this->lineItemFactory->create(['data' => $data]);
