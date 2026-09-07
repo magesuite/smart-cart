@@ -24,6 +24,7 @@ class LineItemJsonParser
             $lineItem = $this->lineItemFactory->create();
             $lineItem->setData('sku', isset($item['sku']) ? trim((string) $item['sku']) : null);
             $lineItem->setData('name', isset($item['name']) ? trim((string) $item['name']) : null);
+            $lineItem->setData('variant', isset($item['variant']) ? trim((string) $item['variant']) : null);
             $lineItem->setData('quantity', isset($item['quantity']) ? (float) $item['quantity'] : 1.0);
 
             if ($lineItem->getSku() === null && $lineItem->getName() === null) {

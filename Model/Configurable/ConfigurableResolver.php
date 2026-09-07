@@ -10,7 +10,8 @@ class ConfigurableResolver
         protected \Magento\ConfigurableProduct\Model\ResourceModel\Product\Type\Configurable $configurableResource,
         protected \Magento\ConfigurableProduct\Model\Product\Type\Configurable $configurableType,
         protected \Magento\Catalog\Api\ProductRepositoryInterface $productRepository,
-        protected \MageSuite\SmartCart\Model\Data\ConfigurableSelectionFactory $configurableSelectionFactory
+        protected \MageSuite\SmartCart\Model\Data\ConfigurableSelectionFactory $configurableSelectionFactory,
+        protected \MageSuite\SmartCart\Model\Matching\Tokenizer $tokenizer
     ) {
     }
 
@@ -40,7 +41,7 @@ class ConfigurableResolver
             return null;
         }
 
-        $tokens = $this->tokenize($hint);
+        $tokens = $this->tokenizer->tokenizeMergingApostrophes($hint);
 
         if (empty($tokens)) {
             return null;
@@ -92,20 +93,12 @@ class ConfigurableResolver
         }
     }
 
-    protected function tokenize(string $text): array
-    {
-        $normalized = str_replace('\'', '', mb_strtolower($text));
-        $parts = preg_split('/[^\p{L}\p{N}]+/u', $normalized, -1, PREG_SPLIT_NO_EMPTY);
-
-        return $parts === false ? [] : array_values(array_unique($parts));
-    }
-
     protected function matchOptionValueByTokens(array $options, array $tokens): ?int
     {
         $matchedValues = [];
 
         foreach ($options as $option) {
-            $labelTokens = $this->tokenize((string) ($option['label'] ?? ''));
+            $labelTokens = $this->tokenizer->tokenizeMergingApostrophes((string) ($option['label'] ?? ''));
 
             if (empty($labelTokens) || !$this->containsPhrase($tokens, $labelTokens)) {
                 continue;

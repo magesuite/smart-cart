@@ -20,6 +20,13 @@ class LineItem extends \Magento\Framework\DataObject
         return $name === null || $name === '' ? null : (string) $name;
     }
 
+    public function getVariant(): ?string
+    {
+        $variant = $this->getData('variant');
+
+        return $variant === null || $variant === '' ? null : (string) $variant;
+    }
+
     public function getQuantity(): float
     {
         $quantity = (float) $this->getData('quantity');
@@ -29,6 +36,14 @@ class LineItem extends \Magento\Framework\DataObject
 
     public function getLabel(): string
     {
-        return $this->getName() ?? $this->getSku() ?? (string) __('Unknown item');
+        $name = $this->getName() ?? $this->getSku();
+
+        if ($name === null) {
+            return (string) __('Unknown item');
+        }
+
+        $variant = $this->getVariant();
+
+        return $variant === null ? $name : sprintf('%s / %s', $name, $variant);
     }
 }
