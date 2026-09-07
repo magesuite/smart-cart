@@ -76,6 +76,42 @@ class ProductMatcherVariantDisambiguationTest extends \PHPUnit\Framework\TestCas
         $this->assertNull($result->getProduct());
     }
 
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'shirt-s', 'name' => 'Shirt S'],
+        'small'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'shirt-m', 'name' => 'Shirt M'],
+        'medium'
+    )]
+    public function testDisambiguatesSingleCharacterSizeVariant(): void
+    {
+        $result = $this->productMatcher->match($this->lineItem(['name' => 'Shirt', 'variant' => 'S']));
+
+        $this->assertTrue($result->isMatched());
+        $this->assertSame('shirt-s', $result->getProduct()->getSku());
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'code042-red', 'name' => 'Red'],
+        'red'
+    )]
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'code042-blue', 'name' => 'Blue'],
+        'blue'
+    )]
+    public function testDisambiguatesCandidatesMatchedBySkuUsingTheirLoadedName(): void
+    {
+        $result = $this->productMatcher->match($this->lineItem(['name' => 'code042', 'variant' => 'Red']));
+
+        $this->assertTrue($result->isMatched());
+        $this->assertSame('code042-red', $result->getProduct()->getSku());
+    }
+
     protected function lineItem(array $data): \MageSuite\SmartCart\Model\Data\LineItem
     {
         return $this->lineItemFactory->create(['data' => $data]);

@@ -25,7 +25,7 @@ class ProductNameLookup
 
         foreach (self::LOOKUP_ATTRIBUTES as $attribute) {
             $candidates = $this->loadCandidates($attribute, $nameTokens, $websiteId);
-            $productId = $this->resolveFromCandidates($candidates, $variant, $nameTokens);
+            $productId = $this->resolveFromCandidates($candidates, $variant, $name);
 
             if ($productId !== null) {
                 return $productId;
@@ -35,14 +35,14 @@ class ProductNameLookup
         return null;
     }
 
-    protected function resolveFromCandidates(array $candidates, ?string $variant, array $nameTokens): ?int
+    protected function resolveFromCandidates(array $candidates, ?string $variant, string $name): ?int
     {
         if (count($candidates) === 1) {
             return (int) $candidates[0]->getId();
         }
 
         if (count($candidates) > 1 && $variant !== null) {
-            return $this->narrowByVariant($candidates, $variant, $nameTokens);
+            return $this->narrowByVariant($candidates, $variant, $name);
         }
 
         return null;
@@ -75,6 +75,7 @@ class ProductNameLookup
             'visibility',
             ['neq' => \Magento\Catalog\Model\Product\Visibility::VISIBILITY_NOT_VISIBLE]
         );
+        $collection->addAttributeToSelect('name');
 
         foreach ($tokens as $token) {
             $collection->addAttributeToFilter($attribute, ['like' => '%' . $this->escapeLikeWildcards($token) . '%']);
@@ -83,13 +84,15 @@ class ProductNameLookup
         return $collection;
     }
 
-    protected function narrowByVariant(array $candidates, string $variant, array $nameTokens): ?int
+    protected function narrowByVariant(array $candidates, string $variant, string $name): ?int
     {
-        $variantTokens = $this->sorted($this->significantTokens($variant));
+        $variantTokens = $this->sorted($this->tokenizer->tokenize($variant));
 
         if (empty($variantTokens)) {
             return null;
         }
+
+        $nameTokens = $this->tokenizer->tokenize($name);
 
         $matches = array_values(array_filter(
             $candidates,
@@ -104,7 +107,7 @@ class ProductNameLookup
         \Magento\Catalog\Api\Data\ProductInterface $candidate,
         array $nameTokens
     ): array {
-        $candidateNameTokens = $this->significantTokens((string) $candidate->getName());
+        $candidateNameTokens = $this->tokenizer->tokenize((string) $candidate->getName());
 
         return $this->sorted(array_values(array_diff($candidateNameTokens, $nameTokens)));
     }
