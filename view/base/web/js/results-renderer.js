@@ -155,7 +155,7 @@ define([
                 return !item.is_qty_decimal && !Number.isInteger(qty);
             });
         },
-        
+
         getAjaxErrorMessage: function (jqXHR, fallbackMessage) {
             if (jqXHR && jqXHR.status === 429 && jqXHR.responseJSON && jqXHR.responseJSON.message) {
                 return jqXHR.responseJSON.message;
