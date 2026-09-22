@@ -4,11 +4,6 @@ define([
 ], function ($, $t) {
     'use strict';
 
-    /**
-     * Builds the review-table markup and validates the selection for extracted Smart Cart line
-     * items. Shared between the modal widget and the standalone upload form so both present and
-     * validate results identically.
-     */
     return {
         renderItem: function (item, options) {
             var enableQtyStepper = !options || options.enableQtyStepper !== false,
@@ -31,15 +26,6 @@ define([
             return $item;
         },
 
-        /**
-         * The qty input, plus - on the storefront - a plus/minus stepper matching the interaction
-         * (and, via the same SVG paths, the look) of the qty stepper already used on the checkout
-         * cart page and PDP (MageSuite_ThemeHelpers qty-increment.phtml); reimplemented here
-         * rather than reused because this row is built dynamically in JS with no server-rendered
-         * block available. The admin order-create popup opts out via enableQtyStepper: its LESS
-         * module doesn't carry the storefront theme's stepper styling, so the buttons would render
-         * unstyled there.
-         */
         renderQty: function (item, enableQtyStepper) {
             var min = item.is_qty_decimal ? 0.0001 : 1,
                 $qty = $('<input type="number">')
@@ -72,12 +58,6 @@ define([
             return $wrap;
         },
 
-        /**
-         * The svg and its path must be parsed together from one markup string so the browser's
-         * HTML parser assigns them the SVG namespace as a unit. Building the path separately via
-         * $('<path>') (as an earlier version of this did) creates a plain, non-namespaced HTML
-         * element instead of an SVGPathElement - it appends without error but never renders.
-         */
         buildQtyButton: function (direction, label, iconViewBox, iconPath) {
             var svgMarkup = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="'
                 + iconViewBox + '" fill="currentColor"><path d="' + iconPath + '"></path></svg>';
@@ -175,12 +155,7 @@ define([
                 return !item.is_qty_decimal && !Number.isInteger(qty);
             });
         },
-
-        /**
-         * On HTTP 429 (rate/concurrency limit exceeded) the extract controller returns an
-         * actionable message explaining when to retry; surface that instead of a generic
-         * failure message so shoppers aren't told to just try again immediately.
-         */
+        
         getAjaxErrorMessage: function (jqXHR, fallbackMessage) {
             if (jqXHR && jqXHR.status === 429 && jqXHR.responseJSON && jqXHR.responseJSON.message) {
                 return jqXHR.responseJSON.message;

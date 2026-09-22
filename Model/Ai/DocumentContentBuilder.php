@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 namespace MageSuite\SmartCart\Model\Ai;
 
-/**
- * Turns an uploaded file into the raw content an AI provider can read: base64-encoded, size-capped
- * images (rasterizing a PDF page-by-page first) or, for a spreadsheet, a text table. Shared by the
- * extractors so PDF/image handling isn't duplicated across each of them.
- */
 class DocumentContentBuilder
 {
     public function __construct(

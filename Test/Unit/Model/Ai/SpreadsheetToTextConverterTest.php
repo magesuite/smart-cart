@@ -10,8 +10,15 @@ class SpreadsheetToTextConverterTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
+        $filterFactory = $this->createMock(\MageSuite\SmartCart\Model\Ai\SpreadsheetRowLimitFilterFactory::class);
+        $filterFactory->method('create')->willReturnCallback(
+            static fn (array $data): \MageSuite\SmartCart\Model\Ai\SpreadsheetRowLimitFilter
+                => new \MageSuite\SmartCart\Model\Ai\SpreadsheetRowLimitFilter($data['maxRow'])
+        );
+
         $this->converter = new \MageSuite\SmartCart\Model\Ai\SpreadsheetToTextConverter(
-            new \Magento\Framework\Filesystem\Driver\File()
+            new \Magento\Framework\Filesystem\Driver\File(),
+            $filterFactory
         );
     }
 
@@ -42,6 +49,48 @@ class SpreadsheetToTextConverterTest extends \PHPUnit\Framework\TestCase
         $this->expectException(\Magento\Framework\Exception\LocalizedException::class);
 
         $this->converter->convert($this->buildUploadedFile("\n\n,,\n", 'csv'));
+    }
+
+    public function testBoundsMemoryByFilteringRowsDuringLoadInsteadOfAfter(): void
+    {
+        $rowCount = \MageSuite\SmartCart\Model\Ai\SpreadsheetToTextConverter::MAX_ROWS + 19500;
+        $lines = [];
+
+        for ($row = 1; $row <= $rowCount; $row++) {
+            $lines[] = sprintf('SKU-%d,Product %d,1', $row, $row);
+        }
+
+        $file = $this->buildUploadedFile(implode("\n", $lines), 'csv');
+
+        $memoryBefore = memory_get_usage();
+        $text = $this->converter->convert($file);
+        $memoryUsed = memory_get_peak_usage() - $memoryBefore;
+
+        $this->assertCount(\MageSuite\SmartCart\Model\Ai\SpreadsheetToTextConverter::MAX_ROWS, explode("\n", $text));
+        $this->assertStringContainsString('SKU-500', $text);
+        $this->assertStringNotContainsString('SKU-501', $text);
+        $this->assertLessThan(15 * 1024 * 1024, $memoryUsed);
+    }
+
+    public function testPreservesNumberFormatWhenExtractingIdentifiers(): void
+    {
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setCellValue('A1', 12345);
+        $sheet->getStyle('A1')->getNumberFormat()->setFormatCode('00000000');
+
+        $file = $this->buildUploadedFile($this->writeSpreadsheetToString($spreadsheet), 'xlsx');
+
+        $this->assertSame('00012345', $this->converter->convert($file));
+    }
+
+    public function testDetectsDelimiterOutsideQuotedFieldContent(): void
+    {
+        $csv = 'ABC;"Mug, blue, large, ceramic";2';
+
+        $text = $this->converter->convert($this->buildUploadedFile($csv, 'csv'));
+
+        $this->assertSame("ABC\tMug, blue, large, ceramic\t2", $text);
     }
 
     protected function buildUploadedFile(string $contents, string $extension): \MageSuite\SmartCart\Model\Data\UploadedFile

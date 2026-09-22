@@ -17,25 +17,36 @@ class LineItemJsonParser
         $lineItems = [];
 
         foreach ($this->decodeItems($text) as $item) {
-            if (!is_array($item)) {
-                continue;
+            $lineItem = is_array($item) ? $this->buildLineItem($item) : null;
+
+            if ($lineItem !== null) {
+                $lineItems[] = $lineItem;
             }
-
-            $lineItem = $this->lineItemFactory->create();
-            $lineItem->setData('sku', isset($item['sku']) ? trim((string) $item['sku']) : null);
-            $lineItem->setData('name', isset($item['name']) ? trim((string) $item['name']) : null);
-            $lineItem->setData('variant', isset($item['variant']) ? trim((string) $item['variant']) : null);
-            $lineItem->setData('quantity', isset($item['quantity']) ? (float) $item['quantity'] : 1.0);
-            $lineItem->setData('gtin', isset($item['gtin']) ? trim((string) $item['gtin']) : null);
-
-            if ($lineItem->getSku() === null && $lineItem->getName() === null && $lineItem->getGtin() === null) {
-                continue;
-            }
-
-            $lineItems[] = $lineItem;
         }
 
         return $lineItems;
+    }
+
+    protected function buildLineItem(array $item): ?\MageSuite\SmartCart\Model\Data\LineItem
+    {
+        $lineItem = $this->lineItemFactory->create();
+        $lineItem->setData('sku', $this->extractString($item, 'sku'));
+        $lineItem->setData('name', $this->extractString($item, 'name'));
+        $lineItem->setData('variant', $this->extractString($item, 'variant'));
+        $lineItem->setData('quantity', isset($item['quantity']) ? (float) $item['quantity'] : 1.0);
+        $lineItem->setData('gtin', $this->extractString($item, 'gtin'));
+
+        return $this->hasAnyIdentifier($lineItem) ? $lineItem : null;
+    }
+
+    protected function hasAnyIdentifier(\MageSuite\SmartCart\Model\Data\LineItem $lineItem): bool
+    {
+        return $lineItem->getSku() !== null || $lineItem->getName() !== null || $lineItem->getGtin() !== null;
+    }
+
+    protected function extractString(array $item, string $key): ?string
+    {
+        return isset($item[$key]) ? trim((string) $item[$key]) : null;
     }
 
     protected function decodeItems(string $text): array

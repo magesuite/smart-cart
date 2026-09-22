@@ -8,17 +8,11 @@ class SpreadsheetToTextConverter
 {
     public const int MAX_ROWS = 500;
 
-    /**
-     * PhpSpreadsheet's own delimiter auto-detection weighs consistency across lines over raw
-     * frequency, so a single blank or ragged line in an otherwise comma-separated file can make
-     * it pick an unrelated character (e.g. a stray space) instead. Sniffing the most frequent of
-     * these candidates on the first non-empty line only is far more predictable for the kind of
-     * short, irregular order lists this converter actually receives.
-     */
     protected const array CSV_DELIMITER_CANDIDATES = [',', ';', "\t"];
 
     public function __construct(
-        protected \Magento\Framework\Filesystem\Driver\File $file
+        protected \Magento\Framework\Filesystem\Driver\File $file,
+        protected \MageSuite\SmartCart\Model\Ai\SpreadsheetRowLimitFilterFactory $spreadsheetRowLimitFilterFactory
     ) {
     }
 
@@ -45,7 +39,7 @@ class SpreadsheetToTextConverter
     {
         try {
             $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($tempFile);
-            $reader->setReadDataOnly(true);
+            $reader->setReadFilter($this->spreadsheetRowLimitFilterFactory->create(['maxRow' => self::MAX_ROWS]));
 
             if ($reader instanceof \PhpOffice\PhpSpreadsheet\Reader\Csv) {
                 $reader->setDelimiter($this->sniffCsvDelimiter($tempFile));
@@ -66,29 +60,49 @@ class SpreadsheetToTextConverter
 
     protected function sniffCsvDelimiter(string $tempFile): string
     {
-        $firstLine = '';
-
-        foreach (explode("\n", (string) $this->file->fileGetContents($tempFile)) as $line) {
-            if (trim($line) !== '') {
-                $firstLine = $line;
-
-                break;
-            }
-        }
-
+        $counts = $this->countDelimitersOutsideQuotes($this->readFirstNonEmptyLine($tempFile));
         $bestDelimiter = self::CSV_DELIMITER_CANDIDATES[0];
         $bestCount = 0;
 
         foreach (self::CSV_DELIMITER_CANDIDATES as $delimiter) {
-            $count = substr_count($firstLine, $delimiter);
-
-            if ($count > $bestCount) {
+            if ($counts[$delimiter] > $bestCount) {
                 $bestDelimiter = $delimiter;
-                $bestCount = $count;
+                $bestCount = $counts[$delimiter];
             }
         }
 
         return $bestDelimiter;
+    }
+
+    protected function readFirstNonEmptyLine(string $tempFile): string
+    {
+        foreach (explode("\n", (string) $this->file->fileGetContents($tempFile)) as $line) {
+            if (trim($line) !== '') {
+                return $line;
+            }
+        }
+
+        return '';
+    }
+
+    protected function countDelimitersOutsideQuotes(string $line): array
+    {
+        $counts = array_fill_keys(self::CSV_DELIMITER_CANDIDATES, 0);
+        $insideQuotes = false;
+
+        foreach (str_split($line) as $char) {
+            if ($char === '"') {
+                $insideQuotes = !$insideQuotes;
+
+                continue;
+            }
+
+            if (!$insideQuotes && isset($counts[$char])) {
+                $counts[$char]++;
+            }
+        }
+
+        return $counts;
     }
 
     protected function rowsToText(array $rows): string
