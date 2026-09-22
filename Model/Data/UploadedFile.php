@@ -6,6 +6,8 @@ namespace MageSuite\SmartCart\Model\Data;
 
 class UploadedFile
 {
+    protected const array SPREADSHEET_EXTENSIONS = ['csv', 'xls', 'xlsx'];
+
     public function __construct(
         protected string $contents,
         protected string $mimeType,
@@ -42,5 +44,10 @@ class UploadedFile
     public function isPdf(): bool
     {
         return $this->mimeType === 'application/pdf' || $this->extension === 'pdf';
+    }
+
+    public function isSpreadsheet(): bool
+    {
+        return in_array($this->extension, self::SPREADSHEET_EXTENSIONS, true);
     }
 }

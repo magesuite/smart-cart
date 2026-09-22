@@ -25,6 +25,11 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                     <comment>When enabled, Smart Cart is disabled on the storefront entirely; it remains available to administrators from the admin New Order page.</comment>
                 </field>
+                <field id="customer_groups" translate="label comment" type="multiselect" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Restrict to Customer Groups</label>
+                    <source_model>Magento\Customer\Model\Config\Source\Group</source_model>
+                    <comment>Restrict the storefront widget, upload page and AJAX endpoints to the selected customer groups. Leave empty to allow everyone, including guests.</comment>
+                </field>
             </group>
             <group id="providers" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
                 <label>AI Providers</label>
@@ -120,6 +125,10 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                     <comment>When enabled, the request sent to the AI and its raw response are logged to var/log/smartcart_ai.log, including non-200 responses. Base64 images are omitted.</comment>
                 </field>
+                <field id="gtin_attribute_code" translate="label comment" type="text" sortOrder="70" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>GTIN/EAN Attribute Code</label>
+                    <comment>Product attribute code that stores the GTIN/EAN/UPC barcode. When a line item carries a barcode, it is looked up by this attribute after the SKU lookup fails and before falling back to name matching. Leave empty to disable matching by barcode.</comment>
+                </field>
             </group>
             <group id="upload" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>Upload</label>
@@ -129,7 +138,7 @@
                 </field>
                 <field id="allowed_extensions" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Allowed Extensions</label>
-                    <comment>Comma-separated, e.g. pdf,png,jpg,jpeg,webp,gif</comment>
+                    <comment>Comma-separated, e.g. pdf,png,jpg,jpeg,webp,gif,csv,xls,xlsx</comment>
                 </field>
             </group>
             <group id="throttle" translate="label" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">

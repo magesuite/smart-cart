@@ -26,8 +26,9 @@ class LineItemJsonParser
             $lineItem->setData('name', isset($item['name']) ? trim((string) $item['name']) : null);
             $lineItem->setData('variant', isset($item['variant']) ? trim((string) $item['variant']) : null);
             $lineItem->setData('quantity', isset($item['quantity']) ? (float) $item['quantity'] : 1.0);
+            $lineItem->setData('gtin', isset($item['gtin']) ? trim((string) $item['gtin']) : null);
 
-            if ($lineItem->getSku() === null && $lineItem->getName() === null) {
+            if ($lineItem->getSku() === null && $lineItem->getName() === null && $lineItem->getGtin() === null) {
                 continue;
             }
 

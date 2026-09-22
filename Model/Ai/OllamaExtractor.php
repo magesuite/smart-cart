@@ -15,8 +15,7 @@ class OllamaExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
         protected \MageSuite\SmartCart\Helper\Configuration\Providers\LocalConfiguration $providerConfiguration,
         protected \MageSuite\SmartCart\Model\Ai\PromptBuilder $promptBuilder,
         protected \MageSuite\SmartCart\Model\Ai\LineItemJsonParser $lineItemJsonParser,
-        protected \MageSuite\SmartCart\Model\Ai\PdfRasterizer $pdfRasterizer,
-        protected \MageSuite\SmartCart\Model\Ai\ImageResizer $imageResizer,
+        protected \MageSuite\SmartCart\Model\Ai\DocumentContentBuilder $documentContentBuilder,
         protected \MageSuite\SmartCart\Model\Ai\DebugLogger $debugLogger,
         protected \Psr\Log\LoggerInterface $logger
     ) {
@@ -33,8 +32,7 @@ class OllamaExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
             );
         }
 
-        $images = $this->buildImages($file);
-        $payload = $this->buildPayload($model, $images);
+        $payload = $this->buildPayload($model, $file);
 
         $this->debugLogger->logRequest('ollama', $payload);
 
@@ -68,37 +66,33 @@ class OllamaExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
         return $this->lineItemJsonParser->parse($this->extractText($curl->getBody()));
     }
 
-    protected function buildImages(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
+    protected function buildPayload(string $model, \MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
-        $maxDimension = $this->configuration->getImageMaxDimension();
+        $message = ['role' => 'user', 'content' => $this->buildMessageContent($file)];
 
-        if ($file->isPdf()) {
-            return $this->pdfRasterizer->rasterize(
-                $file->getContents(),
-                $this->configuration->getPdfResolution(),
-                $maxDimension
-            );
+        if (!$file->isSpreadsheet()) {
+            $message['images'] = $this->documentContentBuilder->buildBase64Images($file);
         }
 
-        return [base64_encode($this->imageResizer->resize($file->getContents(), $maxDimension))];
-    }
-
-    protected function buildPayload(string $model, array $images): array
-    {
         return [
             'model' => $model,
             'stream' => false,
             'format' => 'json',
             'keep_alive' => $this->providerConfiguration->getKeepAlive(),
             'options' => ['num_ctx' => $this->providerConfiguration->getNumCtx()],
-            'messages' => [
-                [
-                    'role' => 'user',
-                    'content' => $this->promptBuilder->build(),
-                    'images' => $images,
-                ],
-            ],
+            'messages' => [$message],
         ];
+    }
+
+    protected function buildMessageContent(\MageSuite\SmartCart\Model\Data\UploadedFile $file): string
+    {
+        $prompt = $this->promptBuilder->build();
+
+        if (!$file->isSpreadsheet()) {
+            return $prompt;
+        }
+
+        return $this->documentContentBuilder->buildSpreadsheetText($file) . "\n\n" . $prompt;
     }
 
     protected function extractText(string $responseBody): string

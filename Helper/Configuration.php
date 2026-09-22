@@ -9,8 +9,10 @@ class Configuration
     protected const string XML_PATH_ENABLED = 'smartcart/general/enabled';
     protected const string XML_PATH_REQUIRE_CUSTOMER_LOGIN = 'smartcart/general/require_customer_login';
     protected const string XML_PATH_ADMIN_ONLY = 'smartcart/general/admin_only';
+    protected const string XML_PATH_CUSTOMER_GROUPS = 'smartcart/general/customer_groups';
     protected const string XML_PATH_PROVIDER = 'smartcart/providers/provider';
     protected const string XML_PATH_PROMPT = 'smartcart/extraction/prompt';
+    protected const string XML_PATH_GTIN_ATTRIBUTE_CODE = 'smartcart/extraction/gtin_attribute_code';
     protected const string XML_PATH_PDF_RESOLUTION = 'smartcart/extraction/pdf_resolution';
     protected const string XML_PATH_IMAGE_MAX_DIMENSION = 'smartcart/extraction/image_max_dimension';
     protected const string XML_PATH_MAX_TOKENS = 'smartcart/extraction/max_tokens';
@@ -71,6 +73,22 @@ class Configuration
         );
     }
 
+    public function getAllowedCustomerGroupIds(?int $storeId = null): array
+    {
+        $value = (string) $this->getValue(self::XML_PATH_CUSTOMER_GROUPS, $storeId);
+
+        $groupIds = array_filter(array_map('trim', explode(',', $value)), static fn (string $id): bool => $id !== '');
+
+        return array_values(array_map('intval', $groupIds));
+    }
+
+    public function isAllowedForCustomerGroup(int $customerGroupId, ?int $storeId = null): bool
+    {
+        $allowedGroupIds = $this->getAllowedCustomerGroupIds($storeId);
+
+        return empty($allowedGroupIds) || in_array($customerGroupId, $allowedGroupIds, true);
+    }
+
     public function isDebugEnabled(?int $storeId = null): bool
     {
         return $this->scopeConfig->isSetFlag(
@@ -107,6 +125,13 @@ class Configuration
     public function getMaxTokens(?int $storeId = null): int
     {
         return (int) $this->getValue(self::XML_PATH_MAX_TOKENS, $storeId);
+    }
+
+    public function getGtinAttributeCode(?int $storeId = null): ?string
+    {
+        $attributeCode = trim((string) $this->getValue(self::XML_PATH_GTIN_ATTRIBUTE_CODE, $storeId));
+
+        return $attributeCode !== '' ? $attributeCode : null;
     }
 
     public function getTimeout(?int $storeId = null): int

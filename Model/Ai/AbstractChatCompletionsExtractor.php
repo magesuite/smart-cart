@@ -13,8 +13,7 @@ abstract class AbstractChatCompletionsExtractor implements \MageSuite\SmartCart\
         protected \MageSuite\SmartCart\Helper\Configuration\Providers\AbstractProviderConfiguration $providerConfiguration,
         protected \MageSuite\SmartCart\Model\Ai\PromptBuilder $promptBuilder,
         protected \MageSuite\SmartCart\Model\Ai\LineItemJsonParser $lineItemJsonParser,
-        protected \MageSuite\SmartCart\Model\Ai\PdfRasterizer $pdfRasterizer,
-        protected \MageSuite\SmartCart\Model\Ai\ImageResizer $imageResizer,
+        protected \MageSuite\SmartCart\Model\Ai\DocumentContentBuilder $documentContentBuilder,
         protected \MageSuite\SmartCart\Model\Ai\DebugLogger $debugLogger,
         protected \Psr\Log\LoggerInterface $logger
     ) {
@@ -81,7 +80,7 @@ abstract class AbstractChatCompletionsExtractor implements \MageSuite\SmartCart\
 
     protected function buildPayload(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
-        $content = $this->buildImageContentBlocks($file);
+        $content = $this->buildDocumentContentBlocks($file);
         $content[] = ['type' => 'text', 'text' => $this->promptBuilder->build()];
 
         return [
@@ -93,26 +92,23 @@ abstract class AbstractChatCompletionsExtractor implements \MageSuite\SmartCart\
         ];
     }
 
-    protected function buildImageContentBlocks(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
+    protected function buildDocumentContentBlocks(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
-        $maxDimension = $this->configuration->getImageMaxDimension();
-
-        if ($file->isPdf()) {
-            $images = $this->pdfRasterizer->rasterize(
-                $file->getContents(),
-                $this->configuration->getPdfResolution(),
-                $maxDimension
-            );
-
-            return array_map(
-                fn (string $image): array => $this->buildImageContentBlock('image/png', $image),
-                $images
-            );
+        if ($file->isSpreadsheet()) {
+            return [['type' => 'text', 'text' => $this->documentContentBuilder->buildSpreadsheetText($file)]];
         }
 
-        $image = base64_encode($this->imageResizer->resize($file->getContents(), $maxDimension));
+        return $this->buildImageContentBlocks($file);
+    }
 
-        return [$this->buildImageContentBlock($file->getMimeType(), $image)];
+    protected function buildImageContentBlocks(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
+    {
+        $mimeType = $file->isPdf() ? 'image/png' : $file->getMimeType();
+
+        return array_map(
+            fn (string $image): array => $this->buildImageContentBlock($mimeType, $image),
+            $this->documentContentBuilder->buildBase64Images($file)
+        );
     }
 
     protected function buildImageContentBlock(string $mimeType, string $base64Image): array

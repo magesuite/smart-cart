@@ -50,6 +50,7 @@ class MatchResultPresenterTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(20.0, $item['price']);
         $this->assertNotSame('', $item['price_formatted']);
         $this->assertIsString($item['image']);
+        $this->assertStringContainsString('smart-order-widget', $item['url']);
     }
 
     #[\Magento\TestFramework\Fixture\DataFixture(

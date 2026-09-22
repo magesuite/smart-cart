@@ -29,6 +29,10 @@ class AddToCart implements
             throw new \Magento\Framework\Exception\NotFoundException(__('Page not found.'));
         }
 
+        if (!$this->configuration->isAllowedForCustomerGroup((int) $this->customerSession->getCustomerGroupId())) {
+            throw new \Magento\Framework\Exception\NotFoundException(__('Page not found.'));
+        }
+
         if ($this->configuration->isCustomerLoginRequired() && !$this->customerSession->isLoggedIn()) {
             return $result->setData(['success' => false, 'message' => (string) __('Please log in to use Smart Cart.')]);
         }

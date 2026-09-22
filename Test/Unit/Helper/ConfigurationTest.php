@@ -74,4 +74,40 @@ class ConfigurationTest extends \PHPUnit\Framework\TestCase
 
         $this->assertTrue($this->configuration->isEnabledForAdmin());
     }
+
+    public function testAllowedForAnyCustomerGroupWhenConfiguredListIsEmpty(): void
+    {
+        $this->scopeConfig->method('getValue')->willReturn('');
+
+        $this->assertTrue($this->configuration->isAllowedForCustomerGroup(0));
+        $this->assertTrue($this->configuration->isAllowedForCustomerGroup(3));
+    }
+
+    public function testAllowedOnlyForConfiguredCustomerGroups(): void
+    {
+        $this->scopeConfig->method('getValue')
+            ->with('smartcart/general/customer_groups', 'store', null)
+            ->willReturn('1,3');
+
+        $this->assertTrue($this->configuration->isAllowedForCustomerGroup(3));
+        $this->assertFalse($this->configuration->isAllowedForCustomerGroup(0));
+    }
+
+    public function testGtinAttributeCodeIsNullWhenNotConfigured(): void
+    {
+        $this->scopeConfig->method('getValue')
+            ->with('smartcart/extraction/gtin_attribute_code', 'store', null)
+            ->willReturn('  ');
+
+        $this->assertNull($this->configuration->getGtinAttributeCode());
+    }
+
+    public function testGtinAttributeCodeIsTrimmedWhenConfigured(): void
+    {
+        $this->scopeConfig->method('getValue')
+            ->with('smartcart/extraction/gtin_attribute_code', 'store', null)
+            ->willReturn(' ean ');
+
+        $this->assertSame('ean', $this->configuration->getGtinAttributeCode());
+    }
 }

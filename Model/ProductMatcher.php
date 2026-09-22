@@ -23,7 +23,9 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
         protected \Magento\Store\Model\StoreManagerInterface $storeManager,
         protected \MageSuite\SmartCart\Model\Configurable\ConfigurableResolver $configurableResolver,
         protected \Magento\Catalog\Api\ProductCustomOptionRepositoryInterface $customOptionRepository,
-        protected \MageSuite\SmartCart\Model\Matching\ProductNameLookup $productNameLookup
+        protected \MageSuite\SmartCart\Model\Matching\ProductNameLookup $productNameLookup,
+        protected \MageSuite\SmartCart\Model\Matching\ProductGtinLookup $productGtinLookup,
+        protected \MageSuite\SmartCart\Helper\Configuration $configuration
     ) {
     }
 
@@ -94,24 +96,47 @@ class ProductMatcher implements \MageSuite\SmartCart\Api\ProductMatcherInterface
     protected function matchByIdentifiers(\MageSuite\SmartCart\Model\Data\LineItem $lineItem): ?\Magento\Catalog\Api\Data\ProductInterface
     {
         $sku = $lineItem->getSku();
+        $product = $sku !== null ? $this->findProductBySku($sku) : null;
 
-        if ($sku === null) {
-            return $this->matchByName($lineItem);
+        if ($product !== null) {
+            return $this->isAddable($product) ? $product : null;
         }
 
-        $product = $this->findProductBySku($sku);
+        $product = $this->findProductByGtin($lineItem);
 
-        if ($product === null) {
-            return $this->matchByName($lineItem);
+        if ($product !== null) {
+            return $this->isAddable($product) ? $product : null;
         }
 
-        return $this->isAddable($product) ? $product : null;
+        return $this->matchByName($lineItem);
     }
 
     protected function findProductBySku(string $sku): ?\Magento\Catalog\Api\Data\ProductInterface
     {
         try {
             return $this->productRepository->get($sku, false, $this->getCurrentStoreId());
+        } catch (\Magento\Framework\Exception\NoSuchEntityException $exception) {
+            return null;
+        }
+    }
+
+    protected function findProductByGtin(\MageSuite\SmartCart\Model\Data\LineItem $lineItem): ?\Magento\Catalog\Api\Data\ProductInterface
+    {
+        $gtin = $lineItem->getGtin();
+        $attributeCode = $this->configuration->getGtinAttributeCode();
+
+        if ($gtin === null || $attributeCode === null) {
+            return null;
+        }
+
+        $productId = $this->productGtinLookup->findProductId($gtin, $attributeCode, $this->getCurrentWebsiteId());
+
+        if ($productId === null) {
+            return null;
+        }
+
+        try {
+            return $this->productRepository->getById($productId, false, $this->getCurrentStoreId());
         } catch (\Magento\Framework\Exception\NoSuchEntityException $exception) {
             return null;
         }

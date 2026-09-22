@@ -26,6 +26,10 @@ class Index implements \Magento\Framework\App\Action\HttpPostActionInterface
             throw new \Magento\Framework\Exception\NotFoundException(__('Page not found.'));
         }
 
+        if (!$this->configuration->isAllowedForCustomerGroup((int) $this->customerSession->getCustomerGroupId())) {
+            throw new \Magento\Framework\Exception\NotFoundException(__('Page not found.'));
+        }
+
         if ($this->configuration->isCustomerLoginRequired() && !$this->customerSession->isLoggedIn()) {
             $this->customerSession->setBeforeAuthUrl($this->urlBuilder->getUrl('smartcart'));
 

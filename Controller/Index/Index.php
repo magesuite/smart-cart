@@ -21,6 +21,10 @@ class Index implements \Magento\Framework\App\Action\HttpGetActionInterface
             throw new \Magento\Framework\Exception\NotFoundException(__('Page not found.'));
         }
 
+        if (!$this->configuration->isAllowedForCustomerGroup((int) $this->customerSession->getCustomerGroupId())) {
+            throw new \Magento\Framework\Exception\NotFoundException(__('Page not found.'));
+        }
+
         if ($this->configuration->isCustomerLoginRequired() && !$this->customerSession->isLoggedIn()) {
             return $this->redirectToLogin();
         }

@@ -258,10 +258,12 @@ define([
         }
 
         function renderRows(items) {
+            var renderOptions = { enableQtyStepper: config.enableQtyStepper !== false };
+
             $rows.empty();
 
             $.each(items, function (index, item) {
-                $rows.append(resultsRenderer.renderItem(item));
+                $rows.append(resultsRenderer.renderItem(item, renderOptions));
             });
 
             $rows.find('[data-role="select"]').on('change', function () {

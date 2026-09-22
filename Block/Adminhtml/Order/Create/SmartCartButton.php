@@ -66,6 +66,10 @@ class SmartCartButton extends \Magento\Backend\Block\Template
                 'formKey' => $this->getFormKey(),
                 'fileField' => \MageSuite\SmartCart\Controller\Upload\Index::FILE_FIELD,
                 'title' => (string) __('Fill order items from a file'),
+                // The frontend-only qty stepper's SVG icons rely on the storefront theme's SCSS
+                // (theme-creativeshop/src/MageSuite_SmartCart), which the admin LESS module does
+                // not carry over, so the buttons would render unstyled here.
+                'enableQtyStepper' => false,
             ],
             'MageSuite_SmartCart/js/order-create-button' => [
                 'label' => (string) __('Fill Items From File'),
