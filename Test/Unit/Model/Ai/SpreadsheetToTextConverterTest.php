@@ -22,10 +22,14 @@ class SpreadsheetToTextConverterTest extends \PHPUnit\Framework\TestCase
                 => new \PhpOffice\PhpSpreadsheet\Cell\StringValueBinder()
         );
 
+        $zipArchiveFactory = $this->createMock(\ZipArchiveFactory::class);
+        $zipArchiveFactory->method('create')->willReturnCallback(static fn (): \ZipArchive => new \ZipArchive());
+
         $this->converter = new \MageSuite\SmartCart\Model\Ai\SpreadsheetToTextConverter(
             new \Magento\Framework\Filesystem\Driver\File(),
             $filterFactory,
-            $stringValueBinderFactory
+            $stringValueBinderFactory,
+            $zipArchiveFactory
         );
     }
 
@@ -107,6 +111,39 @@ class SpreadsheetToTextConverterTest extends \PHPUnit\Framework\TestCase
         $text = $this->converter->convert($this->buildUploadedFile($csv, 'csv'));
 
         $this->assertSame("SKU\tQty\n123E4\t2", $text);
+    }
+
+    public function testRejectsAnXlsxWhoseArchiveDecompressesFarBeyondItsCompressedSize(): void
+    {
+        $this->expectException(\Magento\Framework\Exception\LocalizedException::class);
+
+        $this->converter->convert($this->buildUploadedFile($this->buildOversizedSharedStringsXlsx(), 'xlsx'));
+    }
+
+    protected function buildOversizedSharedStringsXlsx(): string
+    {
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $spreadsheet->getActiveSheet()->setCellValue('A1', 'placeholder');
+
+        $tempFile = sys_get_temp_dir() . '/smartcart_test_' . bin2hex(random_bytes(8)) . '.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save($tempFile);
+
+        $zip = new \ZipArchive();
+        $zip->open($tempFile);
+        $zip->deleteName('xl/sharedStrings.xml');
+        $zip->addFromString(
+            'xl/sharedStrings.xml',
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="1" uniqueCount="1">'
+            . '<si><t>' . str_repeat('A', 25 * 1024 * 1024) . '</t></si>'
+            . '</sst>'
+        );
+        $zip->close();
+
+        $contents = (string) file_get_contents($tempFile);
+        unlink($tempFile);
+
+        return $contents;
     }
 
     protected function buildUploadedFile(string $contents, string $extension): \MageSuite\SmartCart\Model\Data\UploadedFile

@@ -102,6 +102,7 @@
 "The self-hosted AI service returned an unexpected response.","Der selbst gehostete KI-Dienst hat eine unerwartete Antwort zurückgegeben."
 "The spreadsheet appears to be empty.","Die Tabelle scheint leer zu sein."
 "The spreadsheet could not be read. Please check the file and try again.","Die Tabelle konnte nicht gelesen werden. Bitte überprüfen Sie die Datei und versuchen Sie es erneut."
+"The spreadsheet is too large to process.","Die Tabelle ist zu groß, um verarbeitet zu werden."
 "The uploaded file could not be read. Please try again.","Die hochgeladene Datei konnte nicht gelesen werden. Bitte versuchen Sie es erneut."
 "These lines could not be matched: %1.","Diese Zeilen konnten nicht zugeordnet werden: %1."
 "Too many requests. Please wait a moment and try again.","Zu viele Anfragen. Bitte warten Sie einen Moment und versuchen Sie es erneut."

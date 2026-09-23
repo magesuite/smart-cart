@@ -102,6 +102,7 @@
 "The self-hosted AI service returned an unexpected response.","The self-hosted AI service returned an unexpected response."
 "The spreadsheet appears to be empty.","The spreadsheet appears to be empty."
 "The spreadsheet could not be read. Please check the file and try again.","The spreadsheet could not be read. Please check the file and try again."
+"The spreadsheet is too large to process.","The spreadsheet is too large to process."
 "The uploaded file could not be read. Please try again.","The uploaded file could not be read. Please try again."
 "These lines could not be matched: %1.","These lines could not be matched: %1."
 "Too many requests. Please wait a moment and try again.","Too many requests. Please wait a moment and try again."

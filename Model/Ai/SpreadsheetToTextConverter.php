@@ -10,10 +10,16 @@ class SpreadsheetToTextConverter
 
     protected const array CSV_DELIMITER_CANDIDATES = [',', ';', "\t"];
 
+    protected const int MAX_XLSX_ENTRIES = 50;
+    protected const int MAX_XLSX_ENTRY_UNCOMPRESSED_BYTES = 20 * 1024 * 1024;
+    protected const int MAX_XLSX_TOTAL_UNCOMPRESSED_BYTES = 50 * 1024 * 1024;
+    protected const int ZIP_READ_CHUNK_BYTES = 1024 * 1024;
+
     public function __construct(
         protected \Magento\Framework\Filesystem\Driver\File $file,
         protected \MageSuite\SmartCart\Model\Ai\SpreadsheetRowLimitFilterFactory $spreadsheetRowLimitFilterFactory,
-        protected \PhpOffice\PhpSpreadsheet\Cell\StringValueBinderFactory $stringValueBinderFactory
+        protected \PhpOffice\PhpSpreadsheet\Cell\StringValueBinderFactory $stringValueBinderFactory,
+        protected \ZipArchiveFactory $zipArchiveFactory
     ) {
     }
 
@@ -38,6 +44,8 @@ class SpreadsheetToTextConverter
 
     protected function loadRows(string $tempFile): array
     {
+        $this->guardAgainstOversizedXlsxArchive($tempFile);
+
         try {
             $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($tempFile);
             $reader->setReadFilter($this->spreadsheetRowLimitFilterFactory->create(['maxRow' => self::MAX_ROWS]));
@@ -57,6 +65,77 @@ class SpreadsheetToTextConverter
         }
 
         return $rows;
+    }
+
+    protected function guardAgainstOversizedXlsxArchive(string $tempFile): void
+    {
+        if (strtolower((string) pathinfo($tempFile, PATHINFO_EXTENSION)) !== 'xlsx') {
+            return;
+        }
+
+        $zip = $this->zipArchiveFactory->create();
+
+        if ($zip->open($tempFile) !== true) {
+            return;
+        }
+
+        try {
+            $this->assertArchiveWithinLimits($zip);
+        } finally {
+            $zip->close();
+        }
+    }
+
+    protected function assertArchiveWithinLimits(\ZipArchive $zip): void
+    {
+        if ($zip->numFiles > self::MAX_XLSX_ENTRIES) {
+            throw new \Magento\Framework\Exception\LocalizedException(__('The spreadsheet is too large to process.'));
+        }
+
+        $totalBytes = 0;
+
+        for ($index = 0; $index < $zip->numFiles; $index++) {
+            $totalBytes += $this->readEntryWithinLimit($zip, (string) $zip->getNameIndex($index));
+
+            if ($totalBytes > self::MAX_XLSX_TOTAL_UNCOMPRESSED_BYTES) {
+                throw new \Magento\Framework\Exception\LocalizedException(__('The spreadsheet is too large to process.'));
+            }
+        }
+    }
+
+    protected function readEntryWithinLimit(\ZipArchive $zip, string $entryName): int
+    {
+        $stream = $zip->getStream($entryName);
+
+        if ($stream === false) {
+            throw new \Magento\Framework\Exception\LocalizedException(
+                __('The spreadsheet could not be read. Please check the file and try again.')
+            );
+        }
+
+        $bytesRead = 0;
+
+        try {
+            while (!feof($stream)) {
+                $chunk = fread($stream, self::ZIP_READ_CHUNK_BYTES);
+
+                if ($chunk === false) {
+                    break;
+                }
+
+                $bytesRead += strlen($chunk);
+
+                if ($bytesRead > self::MAX_XLSX_ENTRY_UNCOMPRESSED_BYTES) {
+                    throw new \Magento\Framework\Exception\LocalizedException(
+                        __('The spreadsheet is too large to process.')
+                    );
+                }
+            }
+        } finally {
+            fclose($stream);
+        }
+
+        return $bytesRead;
     }
 
     protected function loadSpreadsheet(
