@@ -16,9 +16,16 @@ class SpreadsheetToTextConverterTest extends \PHPUnit\Framework\TestCase
                 => new \MageSuite\SmartCart\Model\Ai\SpreadsheetRowLimitFilter($data['maxRow'])
         );
 
+        $stringValueBinderFactory = $this->createMock(\PhpOffice\PhpSpreadsheet\Cell\StringValueBinderFactory::class);
+        $stringValueBinderFactory->method('create')->willReturnCallback(
+            static fn (): \PhpOffice\PhpSpreadsheet\Cell\StringValueBinder
+                => new \PhpOffice\PhpSpreadsheet\Cell\StringValueBinder()
+        );
+
         $this->converter = new \MageSuite\SmartCart\Model\Ai\SpreadsheetToTextConverter(
             new \Magento\Framework\Filesystem\Driver\File(),
-            $filterFactory
+            $filterFactory,
+            $stringValueBinderFactory
         );
     }
 
@@ -91,6 +98,15 @@ class SpreadsheetToTextConverterTest extends \PHPUnit\Framework\TestCase
         $text = $this->converter->convert($this->buildUploadedFile($csv, 'csv'));
 
         $this->assertSame("ABC\tMug, blue, large, ceramic\t2", $text);
+    }
+
+    public function testPreservesCsvIdentifiersAsStringsInsteadOfCoercingScientificNotation(): void
+    {
+        $csv = "SKU,Qty\n123E4,2";
+
+        $text = $this->converter->convert($this->buildUploadedFile($csv, 'csv'));
+
+        $this->assertSame("SKU\tQty\n123E4\t2", $text);
     }
 
     protected function buildUploadedFile(string $contents, string $extension): \MageSuite\SmartCart\Model\Data\UploadedFile

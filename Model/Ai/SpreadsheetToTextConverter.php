@@ -12,7 +12,8 @@ class SpreadsheetToTextConverter
 
     public function __construct(
         protected \Magento\Framework\Filesystem\Driver\File $file,
-        protected \MageSuite\SmartCart\Model\Ai\SpreadsheetRowLimitFilterFactory $spreadsheetRowLimitFilterFactory
+        protected \MageSuite\SmartCart\Model\Ai\SpreadsheetRowLimitFilterFactory $spreadsheetRowLimitFilterFactory,
+        protected \PhpOffice\PhpSpreadsheet\Cell\StringValueBinderFactory $stringValueBinderFactory
     ) {
     }
 
@@ -45,7 +46,7 @@ class SpreadsheetToTextConverter
                 $reader->setDelimiter($this->sniffCsvDelimiter($tempFile));
             }
 
-            $spreadsheet = $reader->load($tempFile);
+            $spreadsheet = $this->loadSpreadsheet($reader, $tempFile);
             $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
             $spreadsheet->disconnectWorksheets();
         } catch (\Throwable $exception) {
@@ -56,6 +57,24 @@ class SpreadsheetToTextConverter
         }
 
         return $rows;
+    }
+
+    protected function loadSpreadsheet(
+        \PhpOffice\PhpSpreadsheet\Reader\IReader $reader,
+        string $tempFile
+    ): \PhpOffice\PhpSpreadsheet\Spreadsheet {
+        if (!$reader instanceof \PhpOffice\PhpSpreadsheet\Reader\Csv) {
+            return $reader->load($tempFile);
+        }
+
+        $originalValueBinder = \PhpOffice\PhpSpreadsheet\Cell\Cell::getValueBinder();
+        \PhpOffice\PhpSpreadsheet\Cell\Cell::setValueBinder($this->stringValueBinderFactory->create());
+
+        try {
+            return $reader->load($tempFile);
+        } finally {
+            \PhpOffice\PhpSpreadsheet\Cell\Cell::setValueBinder($originalValueBinder);
+        }
     }
 
     protected function sniffCsvDelimiter(string $tempFile): string

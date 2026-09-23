@@ -27,8 +27,9 @@
                 </field>
                 <field id="customer_groups" translate="label comment" type="multiselect" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Restrict to Customer Groups</label>
-                    <source_model>Magento\Customer\Model\Config\Source\Group</source_model>
+                    <source_model>Magento\Customer\Model\Config\Source\Group\Multiselect</source_model>
                     <comment>Restrict the storefront widget, upload page and AJAX endpoints to the selected customer groups. Leave empty to allow everyone, including guests.</comment>
+                    <can_be_empty>1</can_be_empty>
                 </field>
             </group>
             <group id="providers" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
