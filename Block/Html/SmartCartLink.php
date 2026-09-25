@@ -31,7 +31,16 @@ class SmartCartLink extends \Magento\Framework\View\Element\Html\Link\Current
             return false;
         }
 
+        if (!$this->configuration->isAllowedForCustomerGroup($this->getCurrentCustomerGroupId())) {
+            return false;
+        }
+
         return !$this->configuration->isCustomerLoginRequired()
             || (bool) $this->httpContext->getValue(\Magento\Customer\Model\Context::CONTEXT_AUTH);
+    }
+
+    protected function getCurrentCustomerGroupId(): int
+    {
+        return (int) $this->httpContext->getValue(\Magento\Customer\Model\Context::CONTEXT_GROUP);
     }
 }

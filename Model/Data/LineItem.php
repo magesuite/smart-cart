@@ -27,6 +27,13 @@ class LineItem extends \Magento\Framework\DataObject
         return $variant === null || $variant === '' ? null : (string) $variant;
     }
 
+    public function getGtin(): ?string
+    {
+        $gtin = $this->getData('gtin');
+
+        return $gtin === null || $gtin === '' ? null : (string) $gtin;
+    }
+
     public function getQuantity(): float
     {
         $quantity = (float) $this->getData('quantity');
@@ -36,7 +43,7 @@ class LineItem extends \Magento\Framework\DataObject
 
     public function getLabel(): string
     {
-        $name = $this->getName() ?? $this->getSku();
+        $name = $this->getName() ?? $this->getSku() ?? $this->getGtin();
 
         if ($name === null) {
             return (string) __('Unknown item');

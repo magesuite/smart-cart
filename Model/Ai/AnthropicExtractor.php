@@ -16,6 +16,7 @@ class AnthropicExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterfac
         protected \MageSuite\SmartCart\Helper\Configuration\Providers\AnthropicConfiguration $providerConfiguration,
         protected \MageSuite\SmartCart\Model\Ai\PromptBuilder $promptBuilder,
         protected \MageSuite\SmartCart\Model\Ai\ResponseParser $responseParser,
+        protected \MageSuite\SmartCart\Model\Ai\DocumentContentBuilder $documentContentBuilder,
         protected \MageSuite\SmartCart\Model\Ai\DebugLogger $debugLogger,
         protected \Psr\Log\LoggerInterface $logger
     ) {
@@ -75,12 +76,21 @@ class AnthropicExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterfac
                 [
                     'role' => 'user',
                     'content' => [
-                        $this->buildFileBlock($file),
+                        $this->buildDocumentBlock($file),
                         ['type' => 'text', 'text' => $this->promptBuilder->build()],
                     ],
                 ],
             ],
         ];
+    }
+
+    protected function buildDocumentBlock(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
+    {
+        if ($file->isSpreadsheet()) {
+            return ['type' => 'text', 'text' => $this->documentContentBuilder->buildSpreadsheetText($file)];
+        }
+
+        return $this->buildFileBlock($file);
     }
 
     protected function buildFileBlock(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array

@@ -19,6 +19,7 @@ class SmartCartButtonTest extends \Magento\TestFramework\TestCase\AbstractBacken
         $this->assertStringContainsString('smartcart\/order\/extract', $html);
         $this->assertStringContainsString('smartcart\/order\/addItems', $html);
         $this->assertStringContainsString('MageSuite_SmartCart\/js\/smart-cart-modal', $html);
+        $this->assertStringContainsString('"enableQtyStepper":false', $html);
     }
 
     #[\Magento\TestFramework\Fixture\Config('smartcart/general/enabled', '0')]

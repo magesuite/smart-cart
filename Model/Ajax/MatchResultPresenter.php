@@ -51,6 +51,7 @@ class MatchResultPresenter
             'price' => $price,
             'price_formatted' => $this->priceCurrency->format($price, false),
             'image' => $this->getImageUrl($product),
+            'url' => $this->getProductUrl($displayProduct),
         ];
     }
 
@@ -58,6 +59,15 @@ class MatchResultPresenter
     {
         try {
             return (string) $this->imageHelper->init($product, self::IMAGE_TYPE)->getUrl();
+        } catch (\Throwable $exception) {
+            return '';
+        }
+    }
+
+    protected function getProductUrl(\Magento\Catalog\Api\Data\ProductInterface $product): string
+    {
+        try {
+            return (string) $product->getProductUrl();
         } catch (\Throwable $exception) {
             return '';
         }

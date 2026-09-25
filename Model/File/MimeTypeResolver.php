@@ -13,6 +13,9 @@ class MimeTypeResolver
         'jpeg' => 'image/jpeg',
         'webp' => 'image/webp',
         'gif' => 'image/gif',
+        'csv' => 'text/csv',
+        'xls' => 'application/vnd.ms-excel',
+        'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     ];
 
     public function resolve(string $extension): ?string

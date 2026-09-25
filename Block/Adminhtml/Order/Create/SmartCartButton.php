@@ -66,6 +66,7 @@ class SmartCartButton extends \Magento\Backend\Block\Template
                 'formKey' => $this->getFormKey(),
                 'fileField' => \MageSuite\SmartCart\Controller\Upload\Index::FILE_FIELD,
                 'title' => (string) __('Fill order items from a file'),
+                'enableQtyStepper' => false,
             ],
             'MageSuite_SmartCart/js/order-create-button' => [
                 'label' => (string) __('Fill Items From File'),

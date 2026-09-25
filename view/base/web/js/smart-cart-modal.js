@@ -9,8 +9,9 @@ define([
     'use strict';
 
     /**
-     * Smart Cart widget: opens a popup to upload an invoice/order PDF, reads it via XHR,
-     * lets the shopper review and deselect products, then adds the selection to the cart.
+     * Smart Cart widget: opens a popup to upload an invoice/order PDF, spreadsheet or photo,
+     * reads it via XHR, lets the shopper review and deselect products, then adds the selection
+     * to the cart.
      *
      * @param {Object} config - urls, form key and file field name provided via x-magento-init
      * @param {HTMLElement} element - the widget root element
@@ -258,10 +259,12 @@ define([
         }
 
         function renderRows(items) {
+            var renderOptions = { enableQtyStepper: config.enableQtyStepper !== false };
+
             $rows.empty();
 
             $.each(items, function (index, item) {
-                $rows.append(resultsRenderer.renderItem(item));
+                $rows.append(resultsRenderer.renderItem(item, renderOptions));
             });
 
             $rows.find('[data-role="select"]').on('change', function () {

@@ -5,7 +5,7 @@
             class="MageSuite\SmartCart\Block\Widget\SmartCart"
             is_email_compatible="false">
         <label translate="true">Smart Cart Upload</label>
-        <description translate="true">Button that opens a popup to upload an invoice or order PDF and add the found products to the cart.</description>
+        <description translate="true">Button that opens a popup to upload an invoice or order PDF, spreadsheet or photo and add the found products to the cart.</description>
         <parameters>
             <parameter name="button_label" xsi:type="text" visible="true" sort_order="10">
                 <label translate="true">Button Label</label>
