@@ -14,7 +14,7 @@
                 <item name="anthropic" xsi:type="object">MageSuite\SmartCart\Model\Ai\AnthropicExtractor</item>
                 <item name="openrouter" xsi:type="object">MageSuite\SmartCart\Model\Ai\OpenRouterExtractor</item>
                 <item name="openai" xsi:type="object">MageSuite\SmartCart\Model\Ai\OpenAiExtractor</item>
-                <item name="ollama" xsi:type="object">MageSuite\SmartCart\Model\Ai\OllamaExtractor</item>
+                <item name="local" xsi:type="object">MageSuite\SmartCart\Model\Ai\OllamaExtractor</item>
             </argument>
         </arguments>
     </type>
@@ -42,13 +42,13 @@
 
     <type name="MageSuite\SmartCart\Model\Ai\OpenAiExtractor">
         <arguments>
-            <argument name="providerConfiguration" xsi:type="object">MageSuite\SmartCart\Helper\Configuration\Providers\OpenAiConfiguration</argument>
+            <argument name="providerConfiguration" xsi:type="object">MageSuite\AiCore\Helper\Configuration\Providers\OpenAiConfiguration</argument>
         </arguments>
     </type>
 
     <type name="MageSuite\SmartCart\Model\Ai\OpenRouterExtractor">
         <arguments>
-            <argument name="providerConfiguration" xsi:type="object">MageSuite\SmartCart\Helper\Configuration\Providers\OpenRouterConfiguration</argument>
+            <argument name="providerConfiguration" xsi:type="object">MageSuite\AiCore\Helper\Configuration\Providers\OpenRouterConfiguration</argument>
         </arguments>
     </type>
 

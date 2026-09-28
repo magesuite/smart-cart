@@ -12,7 +12,7 @@ class OllamaExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
         protected \Magento\Framework\HTTP\Client\CurlFactory $curlFactory,
         protected \Magento\Framework\Serialize\Serializer\Json $json,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
-        protected \MageSuite\SmartCart\Helper\Configuration\Providers\LocalConfiguration $providerConfiguration,
+        protected \MageSuite\AiCore\Helper\Configuration\Providers\LocalConfiguration $providerConfiguration,
         protected \MageSuite\SmartCart\Model\Ai\PromptBuilder $promptBuilder,
         protected \MageSuite\SmartCart\Model\Ai\LineItemJsonParser $lineItemJsonParser,
         protected \MageSuite\SmartCart\Model\Ai\DocumentContentBuilder $documentContentBuilder,
@@ -24,7 +24,7 @@ class OllamaExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
     public function extract(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
         $endpoint = $this->providerConfiguration->getEndpoint();
-        $model = $this->providerConfiguration->getModel();
+        $model = $this->configuration->getModel($this->providerConfiguration->getModel());
 
         if ($endpoint === '' || $model === '') {
             throw new \Magento\Framework\Exception\LocalizedException(

@@ -5,6 +5,7 @@
     "homepage": "https://creativestyle.de",
     "license": "OSL-3.0",
     "require": {
+        "creativestyle/magesuite-ai-core": "*",
         "magento/module-re-captcha-ui": "*",
         "magento/module-re-captcha-admin-ui": "*",
         "magento/module-re-captcha-frontend-ui": "*",

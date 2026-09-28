@@ -10,7 +10,7 @@ abstract class AbstractChatCompletionsExtractor implements \MageSuite\SmartCart\
         protected \Magento\Framework\HTTP\Client\CurlFactory $curlFactory,
         protected \Magento\Framework\Serialize\Serializer\Json $json,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
-        protected \MageSuite\SmartCart\Helper\Configuration\Providers\AbstractProviderConfiguration $providerConfiguration,
+        protected \MageSuite\AiCore\Helper\Configuration\Providers\AbstractProviderConfiguration $providerConfiguration,
         protected \MageSuite\SmartCart\Model\Ai\PromptBuilder $promptBuilder,
         protected \MageSuite\SmartCart\Model\Ai\LineItemJsonParser $lineItemJsonParser,
         protected \MageSuite\SmartCart\Model\Ai\DocumentContentBuilder $documentContentBuilder,
@@ -84,7 +84,7 @@ abstract class AbstractChatCompletionsExtractor implements \MageSuite\SmartCart\
         $content[] = ['type' => 'text', 'text' => $this->promptBuilder->build()];
 
         return [
-            'model' => $this->providerConfiguration->getModel(),
+            'model' => $this->configuration->getModel($this->providerConfiguration->getModel()),
             $this->getMaxTokensParameterName() => $this->configuration->getMaxTokens(),
             'messages' => [
                 ['role' => 'user', 'content' => $content],

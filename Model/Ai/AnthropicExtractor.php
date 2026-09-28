@@ -13,7 +13,7 @@ class AnthropicExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterfac
         protected \Magento\Framework\HTTP\Client\CurlFactory $curlFactory,
         protected \Magento\Framework\Serialize\Serializer\Json $json,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
-        protected \MageSuite\SmartCart\Helper\Configuration\Providers\AnthropicConfiguration $providerConfiguration,
+        protected \MageSuite\AiCore\Helper\Configuration\Providers\AnthropicConfiguration $providerConfiguration,
         protected \MageSuite\SmartCart\Model\Ai\PromptBuilder $promptBuilder,
         protected \MageSuite\SmartCart\Model\Ai\ResponseParser $responseParser,
         protected \MageSuite\SmartCart\Model\Ai\DocumentContentBuilder $documentContentBuilder,
@@ -70,7 +70,7 @@ class AnthropicExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterfac
     protected function buildPayload(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
         return [
-            'model' => $this->providerConfiguration->getModel(),
+            'model' => $this->configuration->getModel($this->providerConfiguration->getModel()),
             'max_tokens' => $this->configuration->getMaxTokens(),
             'messages' => [
                 [
