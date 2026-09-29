@@ -104,11 +104,9 @@ class Configuration
         return (string) $this->getValue(self::XML_PATH_PROVIDER, $storeId);
     }
 
-    public function getModel(string $providerModel, ?int $storeId = null): string
+    public function getModel(?int $storeId = null): string
     {
-        $model = trim((string) $this->getValue(self::XML_PATH_MODEL, $storeId));
-
-        return $model !== '' ? $model : $providerModel;
+        return trim((string) $this->getValue(self::XML_PATH_MODEL, $storeId));
     }
 
     public function getPrompt(?int $storeId = null): string

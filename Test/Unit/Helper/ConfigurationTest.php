@@ -110,22 +110,4 @@ class ConfigurationTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame('ean', $this->configuration->getGtinAttributeCode());
     }
-
-    public function testModelFallsBackToProviderModelWhenOverrideIsEmpty(): void
-    {
-        $this->scopeConfig->method('getValue')
-            ->with('smartcart/general/model', 'store', null)
-            ->willReturn('  ');
-
-        $this->assertSame('claude-sonnet-5', $this->configuration->getModel('claude-sonnet-5'));
-    }
-
-    public function testModelOverrideTakesPrecedenceOverProviderModel(): void
-    {
-        $this->scopeConfig->method('getValue')
-            ->with('smartcart/general/model', 'store', null)
-            ->willReturn(' qwen2.5vl ');
-
-        $this->assertSame('qwen2.5vl', $this->configuration->getModel('claude-sonnet-5'));
-    }
 }
