@@ -7,7 +7,7 @@ namespace MageSuite\SmartCart\Model\Ai;
 class AiExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
 {
     public function __construct(
-        protected \MageSuite\AiCore\Model\Client\ClientProvider $clientProvider,
+        protected \MageSuite\AiCore\Model\Client\ClientPool $clientPool,
         protected \MageSuite\AiCore\Api\Data\RequestInterfaceFactory $requestFactory,
         protected \MageSuite\AiCore\Model\Request\ContentPartBuilder $contentPartBuilder,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
@@ -20,8 +20,8 @@ class AiExtractor implements \MageSuite\SmartCart\Api\AiExtractorInterface
 
     public function extract(\MageSuite\SmartCart\Model\Data\UploadedFile $file): array
     {
-        $client = $this->clientProvider->getClient($this->configuration->getProvider());
-        $response = $client->send($this->buildRequest($file, $client->supportsPdf()));
+        $client = $this->clientPool->getClient($this->configuration->getProvider());
+        $response = $client->send($this->buildRequest($file, $client->canProcessPdf()));
 
         return $this->lineItemJsonParser->parse($response->getText());
     }

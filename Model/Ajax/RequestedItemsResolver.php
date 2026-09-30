@@ -13,7 +13,7 @@ class RequestedItemsResolver
     protected const int BYTES_PER_ITEM_BUDGET = 512;
 
     public function __construct(
-        protected \Magento\Framework\Serialize\Serializer\Json $json,
+        protected \Magento\Framework\Serialize\SerializerInterface $serializer,
         protected \MageSuite\SmartCart\Api\ProductMatcherInterface $productMatcher,
         protected \MageSuite\SmartCart\Model\Data\LineItemFactory $lineItemFactory,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration
@@ -36,7 +36,7 @@ class RequestedItemsResolver
         $this->assertWithinRawSizeLimit($raw);
 
         try {
-            $items = $this->json->unserialize($raw);
+            $items = $this->serializer->unserialize($raw);
         } catch (\InvalidArgumentException $exception) {
             return [];
         }

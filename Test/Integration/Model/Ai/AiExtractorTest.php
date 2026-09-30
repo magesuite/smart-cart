@@ -87,7 +87,7 @@ class AiExtractorTest extends \PHPUnit\Framework\TestCase
     protected function createClient(bool $isPdfSupported): \MageSuite\AiCore\Api\ClientInterface
     {
         $client = $this->createMock(\MageSuite\AiCore\Api\ClientInterface::class);
-        $client->method('supportsPdf')->willReturn($isPdfSupported);
+        $client->method('canProcessPdf')->willReturn($isPdfSupported);
         $client->method('send')->willReturnCallback(
             function (\MageSuite\AiCore\Api\Data\RequestInterface $request): \MageSuite\AiCore\Model\Data\Response {
                 $this->sentRequest = $request;
@@ -105,12 +105,12 @@ class AiExtractorTest extends \PHPUnit\Framework\TestCase
         \MageSuite\AiCore\Api\ClientInterface $client,
         array $arguments = []
     ): \MageSuite\SmartCart\Model\Ai\AiExtractor {
-        $clientProvider = $this->createMock(\MageSuite\AiCore\Model\Client\ClientProvider::class);
-        $clientProvider->method('getClient')->willReturn($client);
+        $clientPool = $this->createMock(\MageSuite\AiCore\Model\Client\ClientPool::class);
+        $clientPool->method('getClient')->willReturn($client);
 
         return $this->objectManager->create(
             \MageSuite\SmartCart\Model\Ai\AiExtractor::class,
-            array_merge(['clientProvider' => $clientProvider], $arguments)
+            array_merge(['clientPool' => $clientPool], $arguments)
         );
     }
 
