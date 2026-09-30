@@ -100,7 +100,34 @@ class SpreadsheetToTextConverter
         );
         $range = sprintf('A1:%s%d', \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($lastColumnIndex), $lastRow);
 
-        yield from $worksheet->rangeToArrayYieldRows($range, null, true, true, false);
+        $this->replaceFormulasWithCachedValues($worksheet);
+
+        yield from $worksheet->rangeToArrayYieldRows($range, null, false, true, false);
+    }
+
+    protected function replaceFormulasWithCachedValues(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $worksheet): void
+    {
+        $cellCollection = $worksheet->getCellCollection();
+
+        foreach ($cellCollection->getCoordinates() as $coordinate) {
+            $cell = $cellCollection->get($coordinate);
+
+            if ($cell !== null && $cell->getDataType() === \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_FORMULA) {
+                $this->setCachedValue($cell, $cell->getOldCalculatedValue());
+            }
+        }
+    }
+
+    protected function setCachedValue(\PhpOffice\PhpSpreadsheet\Cell\Cell $cell, mixed $cachedValue): void
+    {
+        $dataType = match (true) {
+            $cachedValue === null => \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NULL,
+            is_bool($cachedValue) => \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_BOOL,
+            is_int($cachedValue) || is_float($cachedValue) => \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NUMERIC,
+            default => \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING,
+        };
+
+        $cell->setValueExplicit($cachedValue, $dataType);
     }
 
     /**
