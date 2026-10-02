@@ -20,6 +20,7 @@ class SpreadsheetToTextConverter
     ];
     protected const string ZIP_SIGNATURE = "PK\x03\x04";
     protected const string OLE_SIGNATURE = "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1";
+    protected const string LONE_CARRIAGE_RETURN_PATTERN = '/\r(?!\n)/';
 
     public function __construct(
         protected \Magento\Framework\Filesystem\Driver\File $file,
@@ -32,13 +33,22 @@ class SpreadsheetToTextConverter
     {
         $readerType = $this->resolveReaderType($file);
         $tempFile = sprintf('%s/smartcart_%s.%s', sys_get_temp_dir(), bin2hex(random_bytes(16)), strtolower($file->getExtension()));
-        $this->file->filePutContents($tempFile, $file->getContents());
+        $this->file->filePutContents($tempFile, $this->prepareContents($file->getContents(), $readerType));
 
         try {
             return $this->readAsText($tempFile, $readerType);
         } finally {
             $this->file->deleteFile($tempFile);
         }
+    }
+
+    protected function prepareContents(string $contents, string $readerType): string
+    {
+        if ($readerType !== self::READER_TYPE_CSV) {
+            return $contents;
+        }
+
+        return (string) preg_replace(self::LONE_CARRIAGE_RETURN_PATTERN, "\n", $contents);
     }
 
     /**

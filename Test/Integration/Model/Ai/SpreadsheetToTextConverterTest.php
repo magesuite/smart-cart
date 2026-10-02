@@ -28,6 +28,19 @@ class SpreadsheetToTextConverterTest extends \PHPUnit\Framework\TestCase
         $this->assertSame("24-MB01\t7\t", $text);
     }
 
+    public function testCsvWithCarriageReturnLineEndingsIsReadRowByRow(): void
+    {
+        $rows = array_map(static fn (int $row): string => sprintf('SKU-%d,Product %d,%d', $row, $row, $row), range(1, 61));
+        $converter = \Magento\TestFramework\Helper\Bootstrap::getObjectManager()
+            ->create(\MageSuite\SmartCart\Model\Ai\SpreadsheetToTextConverter::class);
+
+        $text = $converter->convert(new \MageSuite\SmartCart\Model\Data\UploadedFile(implode("\r", $rows), 'text/csv', 'csv', 'order.csv'));
+        $lines = explode("\n", $text);
+
+        $this->assertCount(61, $lines);
+        $this->assertSame("SKU-61\tProduct 61\t61", $lines[60]);
+    }
+
     protected function buildXlsx(string $sheetXml): string
     {
         $path = tempnam(sys_get_temp_dir(), 'smartcart_test_');
