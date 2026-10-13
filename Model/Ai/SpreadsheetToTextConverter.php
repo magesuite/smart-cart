@@ -21,6 +21,8 @@ class SpreadsheetToTextConverter
     protected const string ZIP_SIGNATURE = "PK\x03\x04";
     protected const string OLE_SIGNATURE = "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1";
     protected const string LONE_CARRIAGE_RETURN_PATTERN = '/\r(?!\n)/';
+    protected const string UTF8_ENCODING = 'UTF-8';
+    protected const int BOM_MAX_LENGTH = 4;
 
     public function __construct(
         protected \Magento\Framework\Filesystem\Driver\File $file,
@@ -48,7 +50,18 @@ class SpreadsheetToTextConverter
             return $contents;
         }
 
-        return (string) preg_replace(self::LONE_CARRIAGE_RETURN_PATTERN, "\n", $contents);
+        return (string) preg_replace(self::LONE_CARRIAGE_RETURN_PATTERN, "\n", $this->convertToUtf8($contents));
+    }
+
+    protected function convertToUtf8(string $contents): string
+    {
+        $encoding = \PhpOffice\PhpSpreadsheet\Reader\Csv::guessEncodingBom('', substr($contents, 0, self::BOM_MAX_LENGTH));
+
+        if ($encoding === '' || $encoding === self::UTF8_ENCODING) {
+            return $contents;
+        }
+
+        return \PhpOffice\PhpSpreadsheet\Shared\StringHelper::convertEncoding($contents, self::UTF8_ENCODING, $encoding);
     }
 
     /**

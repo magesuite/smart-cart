@@ -41,6 +41,20 @@ class SpreadsheetToTextConverterTest extends \PHPUnit\Framework\TestCase
         $this->assertSame("SKU-61\tProduct 61\t61", $lines[60]);
     }
 
+    public function testUtf16CsvWithByteOrderMarkKeepsRowsAndMultibyteCharacters(): void
+    {
+        $rows = array_map(static fn (int $row): string => sprintf('SKU-%d,商品名 %d,%d', $row, $row, $row), range(1, 300));
+        $contents = sprintf("\xFF\xFE%s", mb_convert_encoding(implode("\r\n", $rows), 'UTF-16LE', 'UTF-8'));
+        $converter = \Magento\TestFramework\Helper\Bootstrap::getObjectManager()
+            ->create(\MageSuite\SmartCart\Model\Ai\SpreadsheetToTextConverter::class);
+
+        $text = $converter->convert(new \MageSuite\SmartCart\Model\Data\UploadedFile($contents, 'text/csv', 'csv', 'order.csv'));
+        $lines = explode("\n", $text);
+
+        $this->assertCount(300, $lines);
+        $this->assertSame("SKU-300\t商品名 300\t300", $lines[299]);
+    }
+
     protected function buildXlsx(string $sheetXml): string
     {
         $path = tempnam(sys_get_temp_dir(), 'smartcart_test_');
