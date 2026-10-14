@@ -31,70 +31,15 @@
                     <comment>Restrict the storefront widget, upload page and AJAX endpoints to the selected customer groups. Leave empty to allow everyone, including guests.</comment>
                     <can_be_empty>1</can_be_empty>
                 </field>
-            </group>
-            <group id="providers" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
-                <label>AI Providers</label>
-                <field id="provider" translate="label comment" type="select" sortOrder="5" showInDefault="1" showInWebsite="0" showInStore="0">
-                    <label>Active Provider</label>
-                    <source_model>MageSuite\SmartCart\Model\Config\Source\AiProvider</source_model>
-                    <comment>Selects which of the provider groups below is used to process uploads. Only that provider's own group needs to be filled in.</comment>
+                <field id="provider" translate="label comment" type="select" sortOrder="50" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>AI Provider</label>
+                    <source_model>MageSuite\AiCore\Model\Config\Source\Provider</source_model>
+                    <comment>Provider used to read uploaded files. API keys, endpoints and default models are configured in MageSuite > AI Core > AI Providers. The model must be able to read documents and images.</comment>
                 </field>
-                <group id="anthropic" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
-                    <label>Anthropic Claude</label>
-                    <field id="api_key" translate="label comment" type="obscure" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
-                        <label>API Key</label>
-                        <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
-                        <comment>Stored encrypted.</comment>
-                    </field>
-                    <field id="model" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
-                        <label>Model</label>
-                        <comment>Vision/document-capable Claude model, e.g. claude-sonnet-5 or claude-opus-4-8.</comment>
-                    </field>
-                </group>
-                <group id="openrouter" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
-                    <label>OpenRouter</label>
-                    <field id="api_key" translate="label comment" type="obscure" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
-                        <label>API Key</label>
-                        <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
-                        <comment>Stored encrypted.</comment>
-                    </field>
-                    <field id="model" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
-                        <label>Model</label>
-                        <comment>Vision/document-capable model slug, e.g. anthropic/claude-sonnet-5 or google/gemini-2.5-flash. Verify the slug on openrouter.ai/models, as availability changes.</comment>
-                    </field>
-                </group>
-                <group id="openai" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0">
-                    <label>OpenAI</label>
-                    <field id="api_key" translate="label comment" type="obscure" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
-                        <label>API Key</label>
-                        <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
-                        <comment>Stored encrypted.</comment>
-                    </field>
-                    <field id="model" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
-                        <label>Model</label>
-                        <comment>Vision/document-capable model, e.g. gpt-4o. Verify the model name is current, as OpenAI retires older ones.</comment>
-                    </field>
-                </group>
-                <group id="local" translate="label" type="text" sortOrder="40" showInDefault="1" showInWebsite="0" showInStore="0">
-                    <label>Local / Self-hosted (Ollama-compatible)</label>
-                    <field id="endpoint" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
-                        <label>Endpoint</label>
-                        <comment>Base URL of the Ollama-compatible server, e.g. http://ollama:11434</comment>
-                    </field>
-                    <field id="model" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
-                        <label>Model</label>
-                        <comment>A document/OCR-capable vision model pulled on the server. Recommended: qwen2.5vl (reads small text such as SKUs well). Avoid llava: it downscales images to 336px and cannot read SKUs. Note: llama3.2-vision requires an Ollama build with mllama support.</comment>
-                    </field>
-                    <field id="num_ctx" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0">
-                        <label>Context Window (num_ctx)</label>
-                        <comment>Context size in tokens. High-resolution document images produce thousands of image tokens, so a small context (e.g. the 4096 default) rejects the request. 8192 fits a single page at 200 DPI; raise it for higher DPI or multi-page files.</comment>
-                        <validate>validate-digits</validate>
-                    </field>
-                    <field id="keep_alive" translate="label comment" type="text" sortOrder="40" showInDefault="1" showInWebsite="0" showInStore="0">
-                        <label>Model Keep-Alive</label>
-                        <comment>How long Ollama keeps the model loaded in memory after a request, e.g. 30m, 1h, or -1 to keep it loaded indefinitely. Prevents the multi-second model reload on each upload. Set to 0 to unload immediately.</comment>
-                    </field>
-                </group>
+                <field id="model" translate="label comment" type="text" sortOrder="60" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>AI Model</label>
+                    <comment>Overrides the model of the selected provider. Leave empty to use the model configured in AI Core.</comment>
+                </field>
             </group>
             <group id="extraction" translate="label" type="text" sortOrder="25" showInDefault="1" showInWebsite="0" showInStore="0">
                 <label>Extraction</label>

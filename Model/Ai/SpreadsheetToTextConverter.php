@@ -7,205 +7,159 @@ namespace MageSuite\SmartCart\Model\Ai;
 class SpreadsheetToTextConverter
 {
     public const int MAX_ROWS = 500;
+    public const int MAX_COLUMNS = 100;
+    public const int MAX_TEXT_BYTES = 1024 * 1024;
 
-    protected const array CSV_DELIMITER_CANDIDATES = [',', ';', "\t"];
-
-    protected const int MAX_XLSX_ENTRIES = 50;
-    protected const int MAX_XLSX_ENTRY_UNCOMPRESSED_BYTES = 20 * 1024 * 1024;
-    protected const int MAX_XLSX_TOTAL_UNCOMPRESSED_BYTES = 50 * 1024 * 1024;
-    protected const int ZIP_READ_CHUNK_BYTES = 1024 * 1024;
+    protected const string READER_TYPE_CSV = 'Csv';
+    protected const string READER_TYPE_XLS = 'Xls';
+    protected const string READER_TYPE_XLSX = 'Xlsx';
+    protected const array READER_TYPES_BY_EXTENSION = [
+        'csv' => self::READER_TYPE_CSV,
+        'xls' => self::READER_TYPE_XLS,
+        'xlsx' => self::READER_TYPE_XLSX,
+    ];
+    protected const string ZIP_SIGNATURE = "PK\x03\x04";
+    protected const string OLE_SIGNATURE = "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1";
+    protected const string LONE_CARRIAGE_RETURN_PATTERN = '/\r(?!\n)/';
+    protected const string UTF8_ENCODING = 'UTF-8';
+    protected const int BOM_MAX_LENGTH = 4;
 
     public function __construct(
         protected \Magento\Framework\Filesystem\Driver\File $file,
-        protected \MageSuite\SmartCart\Model\Ai\SpreadsheetRowLimitFilterFactory $spreadsheetRowLimitFilterFactory,
-        protected \PhpOffice\PhpSpreadsheet\Cell\StringValueBinderFactory $stringValueBinderFactory,
-        protected \ZipArchiveFactory $zipArchiveFactory
+        protected \MageSuite\SmartCart\Model\Ai\XlsxArchiveGuard $xlsxArchiveGuard,
+        protected \MageSuite\SmartCart\Model\Ai\SpreadsheetLoader $spreadsheetLoader
     ) {
     }
 
     public function convert(\MageSuite\SmartCart\Model\Data\UploadedFile $file): string
     {
-        $tempFile = sys_get_temp_dir() . '/smartcart_' . bin2hex(random_bytes(16)) . '.' . $file->getExtension();
-        $this->file->filePutContents($tempFile, $file->getContents());
+        $readerType = $this->resolveReaderType($file);
+        $tempFile = sprintf('%s/smartcart_%s.%s', sys_get_temp_dir(), bin2hex(random_bytes(16)), strtolower($file->getExtension()));
+        $this->file->filePutContents($tempFile, $this->prepareContents($file->getContents(), $readerType));
 
         try {
-            return $this->readAsText($tempFile);
+            return $this->readAsText($tempFile, $readerType);
         } finally {
             $this->file->deleteFile($tempFile);
         }
     }
 
-    protected function readAsText(string $tempFile): string
+    protected function prepareContents(string $contents, string $readerType): string
     {
-        $rows = $this->loadRows($tempFile);
+        if ($readerType !== self::READER_TYPE_CSV) {
+            return $contents;
+        }
 
-        return $this->rowsToText(array_slice($rows, 0, self::MAX_ROWS));
+        return (string) preg_replace(self::LONE_CARRIAGE_RETURN_PATTERN, "\n", $this->convertToUtf8($contents));
     }
 
-    protected function loadRows(string $tempFile): array
+    protected function convertToUtf8(string $contents): string
     {
-        $this->guardAgainstOversizedXlsxArchive($tempFile);
+        $encoding = \PhpOffice\PhpSpreadsheet\Reader\Csv::guessEncodingBom('', substr($contents, 0, self::BOM_MAX_LENGTH));
+
+        if ($encoding === '' || $encoding === self::UTF8_ENCODING) {
+            return $contents;
+        }
+
+        return \PhpOffice\PhpSpreadsheet\Shared\StringHelper::convertEncoding($contents, self::UTF8_ENCODING, $encoding);
+    }
+
+    /**
+     * @throws \Magento\Framework\Exception\LocalizedException
+     */
+    protected function resolveReaderType(\MageSuite\SmartCart\Model\Data\UploadedFile $file): string
+    {
+        $readerType = self::READER_TYPES_BY_EXTENSION[strtolower($file->getExtension())] ?? null;
+
+        if ($readerType === null || $readerType !== $this->detectReaderType($file->getContents())) {
+            throw new \Magento\Framework\Exception\LocalizedException(
+                __('The file content does not match its extension. Please upload a CSV, XLS or XLSX file.')
+            );
+        }
+
+        return $readerType;
+    }
+
+    protected function detectReaderType(string $contents): string
+    {
+        if (str_starts_with($contents, self::ZIP_SIGNATURE)) {
+            return self::READER_TYPE_XLSX;
+        }
+
+        return str_starts_with($contents, self::OLE_SIGNATURE) ? self::READER_TYPE_XLS : self::READER_TYPE_CSV;
+    }
+
+    /**
+     * @throws \Magento\Framework\Exception\LocalizedException
+     */
+    protected function readAsText(string $tempFile, string $readerType): string
+    {
+        if ($readerType === self::READER_TYPE_XLSX) {
+            $this->xlsxArchiveGuard->assertWithinLimits($tempFile);
+        }
+
+        $spreadsheet = $this->spreadsheetLoader->load($tempFile, $readerType, self::MAX_ROWS, self::MAX_COLUMNS);
 
         try {
-            $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($tempFile);
-            $reader->setReadFilter($this->spreadsheetRowLimitFilterFactory->create(['maxRow' => self::MAX_ROWS]));
-
-            if ($reader instanceof \PhpOffice\PhpSpreadsheet\Reader\Csv) {
-                $reader->setDelimiter($this->sniffCsvDelimiter($tempFile));
-            }
-
-            $spreadsheet = $this->loadSpreadsheet($reader, $tempFile);
-            $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
-            $spreadsheet->disconnectWorksheets();
+            return $this->rowsToText($this->iterateDataRows($spreadsheet->getActiveSheet()));
+        } catch (\Magento\Framework\Exception\LocalizedException $exception) {
+            throw $exception;
         } catch (\Throwable $exception) {
             throw new \Magento\Framework\Exception\LocalizedException(
                 __('The spreadsheet could not be read. Please check the file and try again.'),
                 $exception
             );
-        }
-
-        return $rows;
-    }
-
-    protected function guardAgainstOversizedXlsxArchive(string $tempFile): void
-    {
-        if (strtolower((string) pathinfo($tempFile, PATHINFO_EXTENSION)) !== 'xlsx') {
-            return;
-        }
-
-        $zip = $this->zipArchiveFactory->create();
-
-        if ($zip->open($tempFile) !== true) {
-            return;
-        }
-
-        try {
-            $this->assertArchiveWithinLimits($zip);
         } finally {
-            $zip->close();
+            $spreadsheet->disconnectWorksheets();
         }
     }
 
-    protected function assertArchiveWithinLimits(\ZipArchive $zip): void
+    protected function iterateDataRows(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $worksheet): \Generator
     {
-        if ($zip->numFiles > self::MAX_XLSX_ENTRIES) {
-            throw new \Magento\Framework\Exception\LocalizedException(__('The spreadsheet is too large to process.'));
-        }
+        $lastRow = min($worksheet->getHighestDataRow(), self::MAX_ROWS);
+        $lastColumnIndex = min(
+            \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($worksheet->getHighestDataColumn()),
+            self::MAX_COLUMNS
+        );
+        $range = sprintf('A1:%s%d', \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($lastColumnIndex), $lastRow);
 
-        $totalBytes = 0;
+        $this->replaceFormulasWithCachedValues($worksheet);
 
-        for ($index = 0; $index < $zip->numFiles; $index++) {
-            $totalBytes += $this->readEntryWithinLimit($zip, (string) $zip->getNameIndex($index));
-
-            if ($totalBytes > self::MAX_XLSX_TOTAL_UNCOMPRESSED_BYTES) {
-                throw new \Magento\Framework\Exception\LocalizedException(__('The spreadsheet is too large to process.'));
-            }
-        }
+        yield from $worksheet->rangeToArrayYieldRows($range, null, false, true, false);
     }
 
-    protected function readEntryWithinLimit(\ZipArchive $zip, string $entryName): int
+    protected function replaceFormulasWithCachedValues(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $worksheet): void
     {
-        $stream = $zip->getStream($entryName);
+        $cellCollection = $worksheet->getCellCollection();
 
-        if ($stream === false) {
-            throw new \Magento\Framework\Exception\LocalizedException(
-                __('The spreadsheet could not be read. Please check the file and try again.')
-            );
-        }
+        foreach ($cellCollection->getCoordinates() as $coordinate) {
+            $cell = $cellCollection->get($coordinate);
 
-        $bytesRead = 0;
-
-        try {
-            while (!feof($stream)) {
-                $chunk = fread($stream, self::ZIP_READ_CHUNK_BYTES);
-
-                if ($chunk === false) {
-                    break;
-                }
-
-                $bytesRead += strlen($chunk);
-
-                if ($bytesRead > self::MAX_XLSX_ENTRY_UNCOMPRESSED_BYTES) {
-                    throw new \Magento\Framework\Exception\LocalizedException(
-                        __('The spreadsheet is too large to process.')
-                    );
-                }
+            if ($cell !== null && $cell->getDataType() === \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_FORMULA) {
+                $this->setCachedValue($cell, $cell->getOldCalculatedValue());
             }
-        } finally {
-            fclose($stream);
-        }
-
-        return $bytesRead;
-    }
-
-    protected function loadSpreadsheet(
-        \PhpOffice\PhpSpreadsheet\Reader\IReader $reader,
-        string $tempFile
-    ): \PhpOffice\PhpSpreadsheet\Spreadsheet {
-        if (!$reader instanceof \PhpOffice\PhpSpreadsheet\Reader\Csv) {
-            return $reader->load($tempFile);
-        }
-
-        $originalValueBinder = \PhpOffice\PhpSpreadsheet\Cell\Cell::getValueBinder();
-        \PhpOffice\PhpSpreadsheet\Cell\Cell::setValueBinder($this->stringValueBinderFactory->create());
-
-        try {
-            return $reader->load($tempFile);
-        } finally {
-            \PhpOffice\PhpSpreadsheet\Cell\Cell::setValueBinder($originalValueBinder);
         }
     }
 
-    protected function sniffCsvDelimiter(string $tempFile): string
+    protected function setCachedValue(\PhpOffice\PhpSpreadsheet\Cell\Cell $cell, mixed $cachedValue): void
     {
-        $counts = $this->countDelimitersOutsideQuotes($this->readFirstNonEmptyLine($tempFile));
-        $bestDelimiter = self::CSV_DELIMITER_CANDIDATES[0];
-        $bestCount = 0;
+        $dataType = match (true) {
+            $cachedValue === null => \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NULL,
+            is_bool($cachedValue) => \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_BOOL,
+            is_int($cachedValue) || is_float($cachedValue) => \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NUMERIC,
+            default => \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING,
+        };
 
-        foreach (self::CSV_DELIMITER_CANDIDATES as $delimiter) {
-            if ($counts[$delimiter] > $bestCount) {
-                $bestDelimiter = $delimiter;
-                $bestCount = $counts[$delimiter];
-            }
-        }
-
-        return $bestDelimiter;
+        $cell->setValueExplicit($cachedValue, $dataType);
     }
 
-    protected function readFirstNonEmptyLine(string $tempFile): string
-    {
-        foreach (explode("\n", (string) $this->file->fileGetContents($tempFile)) as $line) {
-            if (trim($line) !== '') {
-                return $line;
-            }
-        }
-
-        return '';
-    }
-
-    protected function countDelimitersOutsideQuotes(string $line): array
-    {
-        $counts = array_fill_keys(self::CSV_DELIMITER_CANDIDATES, 0);
-        $insideQuotes = false;
-
-        foreach (str_split($line) as $char) {
-            if ($char === '"') {
-                $insideQuotes = !$insideQuotes;
-
-                continue;
-            }
-
-            if (!$insideQuotes && isset($counts[$char])) {
-                $counts[$char]++;
-            }
-        }
-
-        return $counts;
-    }
-
-    protected function rowsToText(array $rows): string
+    /**
+     * @throws \Magento\Framework\Exception\LocalizedException
+     */
+    protected function rowsToText(iterable $rows): string
     {
         $lines = [];
+        $textBytes = 0;
 
         foreach ($rows as $row) {
             $cells = array_map(static fn ($cell): string => trim((string) $cell), $row);
@@ -214,7 +168,16 @@ class SpreadsheetToTextConverter
                 continue;
             }
 
-            $lines[] = implode("\t", $cells);
+            $line = implode("\t", $cells);
+            $textBytes += strlen($line) + 1;
+
+            if ($textBytes > self::MAX_TEXT_BYTES) {
+                throw new \Magento\Framework\Exception\LocalizedException(
+                    __('The spreadsheet contains too much text. Please upload a smaller file.')
+                );
+            }
+
+            $lines[] = $line;
         }
 
         if (empty($lines)) {

@@ -7,7 +7,7 @@ namespace MageSuite\SmartCart\Model\Ai;
 class LineItemJsonParser
 {
     public function __construct(
-        protected \Magento\Framework\Serialize\Serializer\Json $json,
+        protected \Magento\Framework\Serialize\SerializerInterface $serializer,
         protected \MageSuite\SmartCart\Model\Data\LineItemFactory $lineItemFactory
     ) {
     }
@@ -61,7 +61,7 @@ class LineItemJsonParser
         $jsonString = substr($text, $start, $end - $start + 1);
 
         try {
-            $decoded = $this->json->unserialize($jsonString);
+            $decoded = $this->serializer->unserialize($jsonString);
         } catch (\InvalidArgumentException $exception) {
             return [];
         }

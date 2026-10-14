@@ -11,7 +11,7 @@ class SmartCartButton extends \Magento\Backend\Block\Template
     public function __construct(
         \Magento\Backend\Block\Template\Context $context,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
-        protected \Magento\Framework\Serialize\Serializer\Json $json,
+        protected \Magento\Framework\Serialize\SerializerInterface $serializer,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -59,7 +59,7 @@ class SmartCartButton extends \Magento\Backend\Block\Template
 
     public function getInitDataForJS(): string
     {
-        return $this->json->serialize([
+        return $this->serializer->serialize([
             'MageSuite_SmartCart/js/smart-cart-modal' => [
                 'extractUrl' => $this->getUrl('smartcart/order/extract'),
                 'addToCartUrl' => $this->getUrl('smartcart/order/addItems'),

@@ -12,7 +12,7 @@ class SmartCart extends \Magento\Framework\View\Element\Template implements \Mag
         \Magento\Framework\View\Element\Template\Context $context,
         protected \MageSuite\SmartCart\Helper\Configuration $configuration,
         protected \MageSuite\SmartCart\ViewModel\FormConfig $formConfig,
-        protected \Magento\Framework\Serialize\Serializer\Json $json,
+        protected \Magento\Framework\Serialize\SerializerInterface $serializer,
         protected \Magento\Framework\App\Http\Context $httpContext,
         array $data = []
     ) {
@@ -68,7 +68,7 @@ class SmartCart extends \Magento\Framework\View\Element\Template implements \Mag
 
     public function getInitDataForJS(string $uid): string
     {
-        return $this->json->serialize([
+        return $this->serializer->serialize([
             '#' . $uid => [
                 'MageSuite_SmartCart/js/smart-cart-modal' => [
                     'extractUrl' => $this->formConfig->getExtractUrl(),

@@ -12,6 +12,7 @@
             <module name="Magento_ReCaptchaUi"/>
             <module name="Magento_ReCaptchaAdminUi"/>
             <module name="Magento_Quote"/>
+            <module name="MageSuite_AiCore"/>
         </sequence>
     </module>
 </config>

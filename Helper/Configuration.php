@@ -10,7 +10,8 @@ class Configuration
     protected const string XML_PATH_REQUIRE_CUSTOMER_LOGIN = 'smartcart/general/require_customer_login';
     protected const string XML_PATH_ADMIN_ONLY = 'smartcart/general/admin_only';
     protected const string XML_PATH_CUSTOMER_GROUPS = 'smartcart/general/customer_groups';
-    protected const string XML_PATH_PROVIDER = 'smartcart/providers/provider';
+    protected const string XML_PATH_PROVIDER = 'smartcart/general/provider';
+    protected const string XML_PATH_MODEL = 'smartcart/general/model';
     protected const string XML_PATH_PROMPT = 'smartcart/extraction/prompt';
     protected const string XML_PATH_GTIN_ATTRIBUTE_CODE = 'smartcart/extraction/gtin_attribute_code';
     protected const string XML_PATH_PDF_RESOLUTION = 'smartcart/extraction/pdf_resolution';
@@ -101,6 +102,11 @@ class Configuration
     public function getProvider(?int $storeId = null): string
     {
         return (string) $this->getValue(self::XML_PATH_PROVIDER, $storeId);
+    }
+
+    public function getModel(?int $storeId = null): string
+    {
+        return trim((string) $this->getValue(self::XML_PATH_MODEL, $storeId));
     }
 
     public function getPrompt(?int $storeId = null): string

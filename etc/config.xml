@@ -7,25 +7,8 @@
                 <enabled>0</enabled>
                 <require_customer_login>0</require_customer_login>
                 <admin_only>0</admin_only>
-            </general>
-            <providers>
                 <provider>anthropic</provider>
-                <anthropic>
-                    <model>claude-sonnet-5</model>
-                </anthropic>
-                <openrouter>
-                    <model>anthropic/claude-sonnet-5</model>
-                </openrouter>
-                <openai>
-                    <model>gpt-5-mini</model>
-                </openai>
-                <local>
-                    <endpoint>http://ollama:11434</endpoint>
-                    <model>qwen2.5vl</model>
-                    <num_ctx>8192</num_ctx>
-                    <keep_alive>30m</keep_alive>
-                </local>
-            </providers>
+            </general>
             <extraction>
                 <prompt><![CDATA[You are an order-entry assistant for an e-commerce shop.
 The attached content is a document or photo of an order, invoice, quotation or shopping list, or a
