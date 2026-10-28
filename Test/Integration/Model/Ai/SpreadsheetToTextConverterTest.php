@@ -55,6 +55,17 @@ class SpreadsheetToTextConverterTest extends \PHPUnit\Framework\TestCase
         $this->assertSame("SKU-300\t商品名 300\t300", $lines[299]);
     }
 
+    public function testWindows1252CsvWithoutByteOrderMarkIsConvertedToUtf8(): void
+    {
+        $contents = mb_convert_encoding("SKU-1;Größe Müller Weiß;2\r\nSKU-2;Kärcher Bürste;1", 'Windows-1252', 'UTF-8');
+        $converter = \Magento\TestFramework\Helper\Bootstrap::getObjectManager()
+            ->create(\MageSuite\SmartCart\Model\Ai\SpreadsheetToTextConverter::class);
+
+        $text = $converter->convert(new \MageSuite\SmartCart\Model\Data\UploadedFile($contents, 'text/csv', 'csv', 'order.csv'));
+
+        $this->assertSame("SKU-1\tGröße Müller Weiß\t2\nSKU-2\tKärcher Bürste\t1", $text);
+    }
+
     protected function buildXlsx(string $sheetXml): string
     {
         $path = tempnam(sys_get_temp_dir(), 'smartcart_test_');

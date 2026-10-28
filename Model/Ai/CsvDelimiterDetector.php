@@ -7,6 +7,7 @@ namespace MageSuite\SmartCart\Model\Ai;
 class CsvDelimiterDetector
 {
     protected const array DELIMITER_CANDIDATES = [',', ';', "\t"];
+    protected const int SAMPLE_BYTES = 64 * 1024;
 
     public function __construct(
         protected \Magento\Framework\Filesystem\Driver\File $file
@@ -15,7 +16,7 @@ class CsvDelimiterDetector
 
     public function detect(string $csvPath): string
     {
-        $counts = $this->countDelimitersOutsideQuotes($this->readFirstNonEmptyLine($csvPath));
+        $counts = $this->countDelimitersOutsideQuotes($this->getFirstNonEmptyLine($this->readSample($csvPath)));
         $bestDelimiter = self::DELIMITER_CANDIDATES[0];
         $bestCount = 0;
 
@@ -29,9 +30,20 @@ class CsvDelimiterDetector
         return $bestDelimiter;
     }
 
-    protected function readFirstNonEmptyLine(string $csvPath): string
+    protected function readSample(string $csvPath): string
     {
-        foreach (explode("\n", (string) $this->file->fileGetContents($csvPath)) as $line) {
+        $handle = $this->file->fileOpen($csvPath, 'rb');
+
+        try {
+            return (string) $this->file->fileRead($handle, self::SAMPLE_BYTES);
+        } finally {
+            $this->file->fileClose($handle);
+        }
+    }
+
+    protected function getFirstNonEmptyLine(string $sample): string
+    {
+        foreach (explode("\n", $sample) as $line) {
             if (trim($line) !== '') {
                 return $line;
             }
@@ -45,7 +57,9 @@ class CsvDelimiterDetector
         $counts = array_fill_keys(self::DELIMITER_CANDIDATES, 0);
         $insideQuotes = false;
 
-        foreach (str_split($line) as $char) {
+        for ($index = 0, $length = strlen($line); $index < $length; $index++) {
+            $char = $line[$index];
+
             if ($char === '"') {
                 $insideQuotes = !$insideQuotes;
 

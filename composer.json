@@ -6,6 +6,8 @@
     "license": "OSL-3.0",
     "require": {
         "creativestyle/magesuite-ai-core": "^1.0.0",
+        "magento/module-inventory-configuration-api": "*",
+        "magento/module-inventory-sales-api": "*",
         "magento/module-re-captcha-ui": "*",
         "magento/module-re-captcha-admin-ui": "*",
         "magento/module-re-captcha-frontend-ui": "*",

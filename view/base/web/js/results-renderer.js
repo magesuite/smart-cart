@@ -32,9 +32,14 @@ define([
                     .attr(item.is_qty_decimal ? { min: '0.0001', step: 'any' } : { min: '1', step: '1' })
                     .attr('data-role', 'qty').attr('data-is-qty-decimal', !!item.is_qty_decimal)
                     .addClass('smart-cart-modal__qty').val(item.qty),
+                max = this.hasMaxQty(item) ? item.max_qty : Infinity,
                 $wrap,
                 $decrement,
                 $increment;
+
+            if (this.hasMaxQty(item)) {
+                $qty.attr('max', item.max_qty);
+            }
 
             if (!enableQtyStepper) {
                 return $qty;
@@ -49,7 +54,7 @@ define([
                 'M8.72 3.65H5.07V0H3.65v3.65H0v1.42h3.65v3.65h1.42V5.07h3.65V3.65'
             );
 
-            this.bindQtyStepper($qty, $decrement, $increment, min);
+            this.bindQtyStepper($qty, $decrement, $increment, min, max);
 
             $decrement.appendTo($wrap);
             $qty.appendTo($wrap);
@@ -68,7 +73,11 @@ define([
                 .append($(svgMarkup).addClass('smart-cart-modal__qty-icon'));
         },
 
-        bindQtyStepper: function ($qty, $decrement, $increment, min) {
+        hasMaxQty: function (item) {
+            return item.max_qty !== null && item.max_qty !== undefined;
+        },
+
+        bindQtyStepper: function ($qty, $decrement, $increment, min, max) {
             function changeBy(delta) {
                 var value = parseFloat($qty.val());
 
@@ -76,7 +85,7 @@ define([
                     value = min;
                 }
 
-                $qty.val(Math.max(min, value + delta)).trigger('change');
+                $qty.val(Math.min(max, Math.max(min, value + delta))).trigger('change');
             }
 
             function onButtonKeydown(event) {
@@ -103,6 +112,12 @@ define([
 
             $name.appendTo($info);
             $('<span>').addClass('smart-cart-modal__sku').text(item.sku).appendTo($info);
+
+            if (this.hasMaxQty(item) && item.requested_qty > item.max_qty) {
+                $('<span>').addClass('smart-cart-modal__stock-note')
+                    .text($t('Requested: %1, available: %2').replace('%1', item.requested_qty).replace('%2', item.max_qty))
+                    .appendTo($info);
+            }
 
             if (item.type === 'configurable' && item.options && item.options.length) {
                 $options = $('<div>').addClass('smart-cart-modal__options');

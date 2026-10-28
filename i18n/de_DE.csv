@@ -116,3 +116,4 @@
 "When enabled, the request sent to the AI and its raw response are logged to var/log/smartcart_ai.log, including non-200 responses. Base64 images are omitted.","Wenn aktiviert, werden die an die KI gesendete Anfrage und ihre Rohantwort in var/log/smartcart_ai.log protokolliert, einschließlich Antworten ungleich 200. Base64-Bilder werden ausgelassen."
 "When enabled, the storefront widget, upload page and AJAX endpoints are available only to logged-in customers.","Wenn aktiviert, sind das Storefront-Widget, die Upload-Seite und die AJAX-Endpunkte nur für angemeldete Kunden verfügbar."
 "You can add at most %1 products at a time. Please select fewer products.","Sie können höchstens %1 Produkte auf einmal hinzufügen. Bitte wählen Sie weniger Produkte aus."
+"Requested: %1, available: %2","Angefragt: %1, verfügbar: %2"
