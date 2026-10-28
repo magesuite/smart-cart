@@ -3,112 +3,114 @@
 }
 
 .smart-cart-modal-wrapper {
-    .smart-cart-modal__dropzone {
-        display: block;
-        border: 2px dashed @color-gray65;
-        border-radius: 2px;
-        padding: 2rem;
-        text-align: center;
-        cursor: pointer;
+    .smart-cart-modal {
+        &__dropzone {
+            border: 2px dashed @color-gray65;
+            border-radius: 2px;
+            cursor: pointer;
+            display: block;
+            padding: 2rem;
+            text-align: center;
 
-        &.is-dragover {
-            border-color: @color-blue-pure;
+            &.is-dragover {
+                border-color: @color-blue-pure;
+            }
+
+            &.has-file {
+                border-style: solid;
+            }
         }
 
-        &.has-file {
-            border-style: solid;
+        &__file {
+            height: 1px;
+            opacity: 0;
+            position: absolute;
+            width: 1px;
         }
-    }
 
-    .smart-cart-modal__file {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        opacity: 0;
-    }
-
-    .smart-cart-modal__dropzone-title {
-        display: block;
-        font-weight: 700;
-    }
-
-    .smart-cart-modal__dropzone-hint {
-        display: block;
-        color: @color-gray65;
-        font-size: 1.2rem;
-    }
-
-    .smart-cart-modal__list {
-        max-height: 40rem;
-        overflow-y: auto;
-    }
-
-    .smart-cart-modal__item {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        padding: 1rem 0;
-        border-bottom: 1px solid @color-gray84;
-
-        &.is-unselected {
-            opacity: 0.5;
+        &__dropzone-title {
+            display: block;
+            font-weight: 700;
         }
-    }
 
-    .smart-cart-modal__thumb img {
-        width: 4rem;
-        height: 4rem;
-        object-fit: contain;
-    }
+        &__dropzone-hint {
+            color: @color-gray65;
+            display: block;
+            font-size: 1.2rem;
+        }
 
-    .smart-cart-modal__info {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-    }
+        &__list {
+            max-height: 40rem;
+            overflow-y: auto;
+        }
 
-    .smart-cart-modal__name {
-        font-weight: 700;
-    }
+        &__item {
+            align-items: center;
+            border-bottom: 1px solid @color-gray84;
+            display: flex;
+            gap: 1rem;
+            padding: 1rem 0;
 
-    .smart-cart-modal__sku,
-    .smart-cart-modal__stock-note,
-    .smart-cart-modal__option {
-        color: @color-gray65;
-        font-size: 1.2rem;
-    }
+            &.is-unselected {
+                opacity: .5;
+            }
+        }
 
-    .smart-cart-modal__qty {
-        width: 6rem;
-    }
+        &__thumb img {
+            height: 4rem;
+            object-fit: contain;
+            width: 4rem;
+        }
 
-    .smart-cart-modal__actions {
-        margin-top: 1.5rem;
-        display: flex;
-        justify-content: flex-end;
-    }
+        &__info {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+        }
 
-    .smart-cart-modal__error {
-        margin-top: 1rem;
-    }
+        &__name {
+            font-weight: 700;
+        }
 
-    .smart-cart-modal__loader {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        padding: 3rem 0;
-    }
+        &__sku,
+        &__stock-note,
+        &__option {
+            color: @color-gray65;
+            font-size: 1.2rem;
+        }
 
-    .smart-cart-modal__spinner {
-        display: inline-block;
-        width: 2rem;
-        height: 2rem;
-        margin-bottom: 1rem;
-        border: 0.2rem solid @color-gray84;
-        border-top-color: @color-blue-pure;
-        border-radius: 50%;
-        animation: smart-cart-spin 0.8s linear infinite;
+        &__qty {
+            width: 6rem;
+        }
+
+        &__actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 1.5rem;
+        }
+
+        &__error {
+            margin-top: 1rem;
+        }
+
+        &__loader {
+            align-items: center;
+            display: flex;
+            flex-direction: column;
+            padding: 3rem 0;
+            text-align: center;
+        }
+
+        &__spinner {
+            animation: smart-cart-spin .8s linear infinite;
+            border: .2rem solid @color-gray84;
+            border-radius: 50%;
+            border-top-color: @color-blue-pure;
+            display: inline-block;
+            height: 2rem;
+            margin-bottom: 1rem;
+            width: 2rem;
+        }
     }
 }
 
