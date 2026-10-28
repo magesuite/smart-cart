@@ -40,7 +40,8 @@ class MatchResultPresenter
         $displayProduct = $matchResult->getDisplayProduct();
         $configurableSelection = $matchResult->getConfigurableSelection();
         $price = (float) $product->getFinalPrice();
-        $availableQty = $this->availableQtyResolver->getAvailableQty($product);
+        $isQtyDecimal = $this->isQtyDecimal($product);
+        $maxQty = $this->getMaxQty($this->availableQtyResolver->getAvailableQty($product), $isQtyDecimal);
 
         return [
             'product_id' => (int) $product->getId(),
@@ -48,10 +49,10 @@ class MatchResultPresenter
             'name' => (string) $displayProduct->getName(),
             'type' => $configurableSelection !== null ? 'configurable' : 'simple',
             'options' => $configurableSelection !== null ? $configurableSelection->getOptions() : [],
-            'qty' => $this->limitQty($matchResult->getQuantity(), $availableQty),
+            'qty' => $this->limitQty($matchResult->getQuantity(), $maxQty),
             'requested_qty' => $matchResult->getQuantity(),
-            'max_qty' => $availableQty,
-            'is_qty_decimal' => $this->isQtyDecimal($product),
+            'max_qty' => $maxQty,
+            'is_qty_decimal' => $isQtyDecimal,
             'price' => $price,
             'price_formatted' => $this->priceCurrency->format($price, false),
             'image' => $this->getImageUrl($product),
@@ -59,9 +60,18 @@ class MatchResultPresenter
         ];
     }
 
-    protected function limitQty(float $requestedQty, ?float $availableQty): float
+    protected function getMaxQty(?float $availableQty, bool $isQtyDecimal): ?float
     {
-        return $availableQty === null ? $requestedQty : min($requestedQty, $availableQty);
+        if ($availableQty === null || $isQtyDecimal) {
+            return $availableQty;
+        }
+
+        return floor($availableQty);
+    }
+
+    protected function limitQty(float $requestedQty, ?float $maxQty): float
+    {
+        return $maxQty === null ? $requestedQty : min($requestedQty, $maxQty);
     }
 
     protected function getImageUrl(\Magento\Catalog\Api\Data\ProductInterface $product): string

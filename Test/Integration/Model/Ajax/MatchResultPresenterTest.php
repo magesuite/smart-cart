@@ -93,6 +93,23 @@ class MatchResultPresenterTest extends \PHPUnit\Framework\TestCase
 
     #[\Magento\TestFramework\Fixture\DataFixture(
         \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'smart-order-fractional-stock', 'extension_attributes' => ['stock_item' => ['qty' => 2.5]]],
+        'product'
+    )]
+    public function testRoundsFractionalStockDownForWholeUnitProduct(): void
+    {
+        $matched = $this->productMatcher->match(
+            $this->lineItemFactory->create(['data' => ['sku' => 'smart-order-fractional-stock', 'quantity' => 3]])
+        );
+
+        $item = $this->presenter->present([$matched])['items'][0];
+
+        $this->assertSame(2.0, $item['qty']);
+        $this->assertSame(2.0, $item['max_qty']);
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
         [
             'sku' => 'smart-order-backorders',
             'extension_attributes' => ['stock_item' => ['qty' => 2, 'use_config_backorders' => false, 'backorders' => 1]],
