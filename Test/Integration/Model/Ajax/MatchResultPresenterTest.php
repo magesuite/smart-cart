@@ -111,6 +111,28 @@ class MatchResultPresenterTest extends \PHPUnit\Framework\TestCase
     #[\Magento\TestFramework\Fixture\DataFixture(
         \Magento\Catalog\Test\Fixture\Product::class,
         [
+            'sku' => 'smart-order-qty-increments',
+            'extension_attributes' => [
+                'stock_item' => ['qty' => 8, 'use_config_enable_qty_inc' => false, 'enable_qty_increments' => true, 'use_config_qty_increments' => false, 'qty_increments' => 5],
+            ],
+        ],
+        'product'
+    )]
+    public function testRoundsStockDownToQuantityIncrement(): void
+    {
+        $matched = $this->productMatcher->match(
+            $this->lineItemFactory->create(['data' => ['sku' => 'smart-order-qty-increments', 'quantity' => 10]])
+        );
+
+        $item = $this->presenter->present([$matched])['items'][0];
+
+        $this->assertSame(5.0, $item['qty']);
+        $this->assertSame(5.0, $item['max_qty']);
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        [
             'sku' => 'smart-order-backorders',
             'extension_attributes' => ['stock_item' => ['qty' => 2, 'use_config_backorders' => false, 'backorders' => 1]],
         ],

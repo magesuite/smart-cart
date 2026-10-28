@@ -40,8 +40,7 @@ class MatchResultPresenter
         $displayProduct = $matchResult->getDisplayProduct();
         $configurableSelection = $matchResult->getConfigurableSelection();
         $price = (float) $product->getFinalPrice();
-        $isQtyDecimal = $this->isQtyDecimal($product);
-        $maxQty = $this->getMaxQty($this->availableQtyResolver->getAvailableQty($product), $isQtyDecimal);
+        $maxQty = $this->availableQtyResolver->getMaxPurchasableQty($product);
 
         return [
             'product_id' => (int) $product->getId(),
@@ -52,21 +51,12 @@ class MatchResultPresenter
             'qty' => $this->limitQty($matchResult->getQuantity(), $maxQty),
             'requested_qty' => $matchResult->getQuantity(),
             'max_qty' => $maxQty,
-            'is_qty_decimal' => $isQtyDecimal,
+            'is_qty_decimal' => $this->isQtyDecimal($product),
             'price' => $price,
             'price_formatted' => $this->priceCurrency->format($price, false),
             'image' => $this->getImageUrl($product),
             'url' => $this->getProductUrl($displayProduct),
         ];
-    }
-
-    protected function getMaxQty(?float $availableQty, bool $isQtyDecimal): ?float
-    {
-        if ($availableQty === null || $isQtyDecimal) {
-            return $availableQty;
-        }
-
-        return floor($availableQty);
     }
 
     protected function limitQty(float $requestedQty, ?float $maxQty): float
