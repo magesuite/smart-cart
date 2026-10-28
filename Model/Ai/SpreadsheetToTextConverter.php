@@ -22,6 +22,7 @@ class SpreadsheetToTextConverter
     protected const string OLE_SIGNATURE = "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1";
     protected const string LONE_CARRIAGE_RETURN_PATTERN = '/\r(?!\n)/';
     protected const string UTF8_ENCODING = 'UTF-8';
+    protected const string WINDOWS_1252_ENCODING = 'Windows-1252';
     protected const int BOM_MAX_LENGTH = 4;
 
     public function __construct(
@@ -55,13 +56,24 @@ class SpreadsheetToTextConverter
 
     protected function convertToUtf8(string $contents): string
     {
-        $encoding = \PhpOffice\PhpSpreadsheet\Reader\Csv::guessEncodingBom('', substr($contents, 0, self::BOM_MAX_LENGTH));
+        $encoding = $this->detectEncoding($contents);
 
-        if ($encoding === '' || $encoding === self::UTF8_ENCODING) {
+        if ($encoding === self::UTF8_ENCODING) {
             return $contents;
         }
 
         return \PhpOffice\PhpSpreadsheet\Shared\StringHelper::convertEncoding($contents, self::UTF8_ENCODING, $encoding);
+    }
+
+    protected function detectEncoding(string $contents): string
+    {
+        $encoding = \PhpOffice\PhpSpreadsheet\Reader\Csv::guessEncodingBom('', substr($contents, 0, self::BOM_MAX_LENGTH));
+
+        if ($encoding !== '') {
+            return $encoding;
+        }
+
+        return mb_check_encoding($contents, self::UTF8_ENCODING) ? self::UTF8_ENCODING : self::WINDOWS_1252_ENCODING;
     }
 
     /**

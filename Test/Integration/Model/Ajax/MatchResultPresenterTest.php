@@ -75,6 +75,44 @@ class MatchResultPresenterTest extends \PHPUnit\Framework\TestCase
 
     #[\Magento\TestFramework\Fixture\DataFixture(
         \Magento\Catalog\Test\Fixture\Product::class,
+        ['sku' => 'smart-order-low-stock', 'extension_attributes' => ['stock_item' => ['qty' => 2]]],
+        'product'
+    )]
+    public function testLimitsQuantityToAvailableStock(): void
+    {
+        $matched = $this->productMatcher->match(
+            $this->lineItemFactory->create(['data' => ['sku' => 'smart-order-low-stock', 'quantity' => 201]])
+        );
+
+        $item = $this->presenter->present([$matched])['items'][0];
+
+        $this->assertSame(2.0, $item['qty']);
+        $this->assertSame(201.0, $item['requested_qty']);
+        $this->assertSame(2.0, $item['max_qty']);
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
+        [
+            'sku' => 'smart-order-backorders',
+            'extension_attributes' => ['stock_item' => ['qty' => 2, 'use_config_backorders' => false, 'backorders' => 1]],
+        ],
+        'product'
+    )]
+    public function testDoesNotLimitQuantityWhenBackordersAreAllowed(): void
+    {
+        $matched = $this->productMatcher->match(
+            $this->lineItemFactory->create(['data' => ['sku' => 'smart-order-backorders', 'quantity' => 201]])
+        );
+
+        $item = $this->presenter->present([$matched])['items'][0];
+
+        $this->assertSame(201.0, $item['qty']);
+        $this->assertNull($item['max_qty']);
+    }
+
+    #[\Magento\TestFramework\Fixture\DataFixture(
+        \Magento\Catalog\Test\Fixture\Product::class,
         ['sku' => 'smart-order-variant', 'price' => 25],
         'child'
     )]

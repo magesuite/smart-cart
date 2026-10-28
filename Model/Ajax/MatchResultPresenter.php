@@ -11,7 +11,8 @@ class MatchResultPresenter
     public function __construct(
         protected \Magento\Catalog\Helper\Image $imageHelper,
         protected \Magento\Framework\Pricing\PriceCurrencyInterface $priceCurrency,
-        protected \Magento\CatalogInventory\Api\StockRegistryInterface $stockRegistry
+        protected \Magento\CatalogInventory\Api\StockRegistryInterface $stockRegistry,
+        protected \MageSuite\SmartCart\Model\Stock\AvailableQtyResolver $availableQtyResolver
     ) {
     }
 
@@ -39,6 +40,7 @@ class MatchResultPresenter
         $displayProduct = $matchResult->getDisplayProduct();
         $configurableSelection = $matchResult->getConfigurableSelection();
         $price = (float) $product->getFinalPrice();
+        $availableQty = $this->availableQtyResolver->getAvailableQty($product);
 
         return [
             'product_id' => (int) $product->getId(),
@@ -46,13 +48,20 @@ class MatchResultPresenter
             'name' => (string) $displayProduct->getName(),
             'type' => $configurableSelection !== null ? 'configurable' : 'simple',
             'options' => $configurableSelection !== null ? $configurableSelection->getOptions() : [],
-            'qty' => $matchResult->getQuantity(),
+            'qty' => $this->limitQty($matchResult->getQuantity(), $availableQty),
+            'requested_qty' => $matchResult->getQuantity(),
+            'max_qty' => $availableQty,
             'is_qty_decimal' => $this->isQtyDecimal($product),
             'price' => $price,
             'price_formatted' => $this->priceCurrency->format($price, false),
             'image' => $this->getImageUrl($product),
             'url' => $this->getProductUrl($displayProduct),
         ];
+    }
+
+    protected function limitQty(float $requestedQty, ?float $availableQty): float
+    {
+        return $availableQty === null ? $requestedQty : min($requestedQty, $availableQty);
     }
 
     protected function getImageUrl(\Magento\Catalog\Api\Data\ProductInterface $product): string
